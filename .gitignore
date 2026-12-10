@@ -1,4 +1,4 @@
-# Never commit local secrets or environments
+﻿# Never commit local secrets or environments
 .env
 .env.*
 !.env.example
@@ -31,5 +31,4 @@ outputs/*.jsonl
 !logs/retre_stablelm_robustness.jsonl
 !logs/syntsbench_stablelm_agent.jsonl
 !logs/syntsbench_stablelm_baseline.jsonl
-!outputs/manual_draft_syntsbench.jsonl
 !/data/robustness/papers/CHAOSBENCH_2024_format.json
