@@ -1,0 +1,33 @@
+# Never commit local secrets or environments
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+# Local runtime logs and generated predictions (keep folder via .gitkeep)
+logs/*.json
+logs/*.jsonl
+outputs/*.json
+outputs/*.jsonl
+# Regenerate locally from the pinned proceedings publication.
+/data/papers/CHAOSBENCH_2024.pdf
+/data/papers/CHAOSBENCH_2024.json
+/data/robustness/papers/CHAOSBENCH_2024_format.json
+!logs/chaosbench_stablelm_baseline.jsonl
+!logs/chaosbench_stablelm_agent.jsonl
+!logs/chaosbench_stablelm_robustness.jsonl
+!outputs/agent_without_self_check.jsonl
+!/data/papers/CHAOSBENCH_2024.json
+/data/papers/SYNTSBENCH_2025.pdf
+/data/papers/2026.acl-long.2048.pdf
+!logs/retre_stablelm_agent.jsonl
+!logs/retre_stablelm_baseline.jsonl
+!logs/retre_stablelm_robustness.jsonl
+!outputs/manual_draft_syntsbench.jsonl
+!/data/robustness/papers/CHAOSBENCH_2024_format.json

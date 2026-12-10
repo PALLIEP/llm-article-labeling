@@ -1,0 +1,916 @@
+{
+  "paper_id": "RETRE_2026",
+  "title": "ReTRE: Benchmarking LLM Transfer Robustness with Structure-Preserving Variants",
+  "source": {
+    "url": "https://aclanthology.org/2026.acl-long.2048.pdf",
+    "doi": "10.18653/v1/2026.acl-long.2048",
+    "authors": [
+      "ZhongDong Li",
+      "Weijie Shi",
+      "Yue Cui",
+      "Haolun Ma",
+      "Yuanjun Liu",
+      "Jiawei Li",
+      "An Liu",
+      "Jia Zhu",
+      "Jiajie Xu"
+    ],
+    "year": 2026
+  },
+  "blocks": [
+    {
+      "bid": "b0101",
+      "kind": "heading",
+      "page": 1,
+      "section": "Front matter",
+      "text": "ReTRE: Benchmarking LLM Transfer Robustness with\nStructure-Preserving Variants"
+    },
+    {
+      "bid": "b0102",
+      "kind": "other",
+      "page": 1,
+      "section": "Front matter",
+      "text": "ZhongDong Li1,2* Weijie Shi3 Yue Cui4 Haolun Ma3\nYuanjun Liu2 Jiawei Li3 An Liu2 Jia Zhu5 Jiajie\nXu1,2† 1Laboratory for Big Data Research and\nIntelligent Decision Making on Graduate Employment,\nSoochow University 2School of Computer Science and\nTechnology, Soochow University 3Hong Kong University\nof Science and Technology 4Alibaba Group 5Zhejiang\nKey Laboratory of Intelligent Education Technology\nand Application, Zhejiang Normal University",
+      "label": "Authors and affiliations"
+    },
+    {
+      "bid": "b0103",
+      "kind": "other",
+      "page": 1,
+      "section": "Front matter",
+      "text": "ACL 2026, Proceedings of the 64th Annual Meeting of\nthe Association for Computational Linguistics\n(Volume 1: Long Papers), 2–7 July 2026, pp.\n44257–44268. © 2026 Association for Computational\nLinguistics. Licensed under CC BY 4.0\n(https://creativecommons.org/licenses/by/4.0/).\nConverted from the proceedings PDF into text blocks.\nTables are transcribed and figures have labeled text\ndescriptions.",
+      "label": "Source and attribution"
+    },
+    {
+      "bid": "b0104",
+      "kind": "heading",
+      "page": 1,
+      "section": "Abstract",
+      "text": "Abstract"
+    },
+    {
+      "bid": "b0105",
+      "kind": "text",
+      "page": 1,
+      "section": "Abstract",
+      "text": "Large language models (LLMs) have achieved strong\nperformance on standard benchmarks, yet their\nperformance is not robust across different task\nmanifestations. It remains unclear how performance\nchanges under controlled task rewrites that preserve\nthe original solution structure, while varying the\nrewrite type and level. To address this question, we\nintroduce ReTRE (Rewrite-based Transfer Robustness\nEvaluation), an evaluation benchmark inspired by\nlearning transfer theory that probes transfer\nrobustness along two rewrite levels: Near Transfer\nand Far Transfer. ReTRE employs a multi-agent system\nto construct textual and visual variants while\npreserving the structure of the original solution.\nEvaluations on mathematical and science tasks across\nstate-of-the-art multimodal LLMs reveal a consistent\ntransfer gap: performance exhibits a general\ndeclining trend as transfer similarity drops and\nstrong text performance can face performance decline\nunder cross-modal transfer. Crucially, we identify a\ndivergence between post-training paradigms:\nreinforcement learning preserves transfer\nrobustness, whereas supervised fine-tuning tends to\noverfit the training distribution, leading to severe\ndegradation in far-transfer performance despite\nstrong in-distribution accuracy."
+    },
+    {
+      "bid": "b0106",
+      "kind": "heading",
+      "page": 1,
+      "section": "1 Introduction",
+      "text": "1 Introduction"
+    },
+    {
+      "bid": "b0107",
+      "kind": "text",
+      "page": 1,
+      "section": "1 Introduction",
+      "text": "Large language models (LLMs) have achieved strong\nperformance across a wide range of benchmarks (Cao\net al., 2025), and such performance is often taken\nas evidence that a model has acquired the targeted\nknowledge or skills. However, learning transfer\ntheory emphasizes that applying acquired knowledge\nto novel contexts is a key signal of deep\nunderstanding1. This motivates a practical\nevaluation question: Do LLMs remain robust when\nfacing novel manifestations of the same problem?"
+    },
+    {
+      "bid": "b0108",
+      "kind": "text",
+      "page": 1,
+      "section": "1 Introduction",
+      "text": "One common approach is to rewrite existing\nevaluation datasets (Wu et al., 2024; Wang et al.,\n2024b; Huang et al., 2025a,b; Kirtane et al., 2025).\nThese studies construct new test instances through\noperations such as data perturbation, character\nsubstitution, and semantic rewriting, revealing that\nhigh benchmark scores can stem from data\ncontamination or sensitivity to surface expressions.\nHowever, such approaches seldom control for the\ndegree of divergence between original and rewritten\ntasks, nor do they systematically vary the\ntransformation type. As LLMs are increasingly\nexpected to generalize across diverse and unfamiliar\ncontexts (Mumuni and Mumuni, 2025), a more\nprincipled question arises: How does model\nperformance change under controlled,\nstructure-preserving rewrites that vary in both type\nand degree?"
+    },
+    {
+      "bid": "b0109",
+      "kind": "text",
+      "page": 1,
+      "section": "1 Introduction",
+      "text": "Inspired by learning transfer theory (Perkins et\nal., 1992; Barnett and Ceci, 2002; Hilton and\nPellegrino, 2012), we propose ReTRE (Rewrite-based\nTransfer Robustness Evaluation), a benchmark that\nevaluates transfer robustness using\nstructure-preserving rewrites, as shown in Figure 1.\nReTRE generates variants along two complementary\ndimensions: Knowledge Domain (KD) and Modality\nContext (MC). Each instantiated at two discrete\ntransfer levels (near and far). In the Knowledge\nDomain dimension, variants are designed to change\nthe semantic background of a problem while keeping\nthe intended reasoning procedure aligned with the\noriginal. Near-transfer variants remain within\nrelated STEM domains (e.g., reframing a physics\nstory in a chemistry context), whereas far-transfer\nvariants move the same problem structure into\nnon-STEM domains such as economics, law, or social\nsciences. In the Modality Context dimension,\nvariants are designed to change how task information\nis presented while keeping the information needed to\nsolve the problem aligned with the original."
+    },
+    {
+      "bid": "b0110",
+      "kind": "other",
+      "page": 1,
+      "section": "1 Introduction",
+      "text": "* Email: zdli123@stu.suda.edu.cn. † Corresponding\nauthor. Footnote 1:\nhttps://poorvucenter.yale.edu/transfer-of-knowledge-to-new-contexts",
+      "label": "Author notes and footnote 1"
+    },
+    {
+      "bid": "b0201",
+      "kind": "text",
+      "page": 2,
+      "section": "1 Introduction",
+      "text": "Near-transfer variants apply within-text reformats,\nsuch as converting a prose description into a\nstructured Markdown table. Far-transfer variants\nshift from text to the visual channel by\nrepresenting task-relevant structure in diagrams or\nplots."
+    },
+    {
+      "bid": "b0202",
+      "kind": "text",
+      "page": 2,
+      "section": "1 Introduction",
+      "text": "In practice, both types of rewrites preserve the\ncore solution structure. Specifically, KD rewrites\nkeep the abstract variables and relations at the\nlevel of the solution template while modifying\ndomain-specific entities and contextual framing. In\ncontrast, MC rewrites maintain the problem’s\ninformation content while altering the input\nmodality and its organization. To construct these\nvariants at scale, we design a three-layer agentic\npipeline that pairs a generator with a corresponding\nverifier at each stage. The pipeline extracts a\ntransferable solution structure from the original\ntask, formulates context-appropriate transfer\nstrategies, and synthesizes the final variant.\nIterative validation across stages ensures structure\npreservation and correctness."
+    },
+    {
+      "bid": "b0203",
+      "kind": "text",
+      "page": 2,
+      "section": "1 Introduction",
+      "text": "We evaluate a suite of mainstream multimodal LLMs on\nmathematical reasoning tasks using ReTRE. Results\nreveal a clear transfer gap: near-transfer variants\nyield performance close to the original, whereas\nfar-transfer variants incur substantial degradation.\nNotably, Modality Context (MC) variants cluster\ntightly with original problems in embedding space,\nand MC-Near occasionally yields slight gains from\nreduced parsing ambiguity due to structured\nformatting. In contrast, Knowledge Domain (KD)\nvariants form distinct clusters far removed from the\noriginal distribution, with KD-Far posing a\nconsistent challenge across all models. We also find\nthat thinking-mode models demonstrate enhanced\ntransfer robustness. For instance, claude-haiku-4-5\n(thinking) improves over its standard counterpart by\n3.6 percentage points in average accuracy."
+    },
+    {
+      "bid": "b0204",
+      "kind": "text",
+      "page": 2,
+      "section": "1 Introduction",
+      "text": "Motivated by these findings, we conduct controlled\nexperiments to isolate the effects of post-training\nparadigms on transfer robustness. We observe a\nstriking divergence: full Supervised Fine-Tuning\nachieves perfect in-distribution accuracy (100%) but\ncollapses catastrophically on transfer variants,\nwhereas Reinforcement Learning, like Group Sequence\nPolicy Optimization (GSPO) (Zheng et al., 2025),\nimproves both in-distribution and transfer\nperformance simultaneously. We further investigate\nthe impact of model scale and generational evolution\non robustness. Scaling from 2B to 235B generally\nenhances robustness, but the improvement is not\nstrictly monotonic; mid-scale gains show diminishing\nreturns. Meanwhile, knowledge domain transfer\nremains a persistent challenge in generational\nevolution. Finally, we extend ReTRE to natural\nscience reasoning on GPQA, where MC-Far emerges as\nthe most challenging setting, causing performance\ndrops exceeding 20 percentage points for the top\nmodel. Our contributions are as follows:"
+    },
+    {
+      "bid": "b0205",
+      "kind": "text",
+      "page": 2,
+      "section": "1 Introduction",
+      "text": "• We propose ReTRE, a learning-transfer-inspired\ndiagnostic benchmark that profiles transfer\nrobustness via controlled task transformations along\ntwo axes—Knowledge Domain and Modality Context—each\ninstantiated at near and far transfer distances."
+    },
+    {
+      "bid": "b0206",
+      "kind": "text",
+      "page": 2,
+      "section": "1 Introduction",
+      "text": "• On MATH500, we observe a consistent transfer gap\nacross mainstream multimodal LLMs: performance is\nrelatively stable under near-transfer settings but\ndegrades substantially under far-transfer settings.\nMoreover, strong performance on text-based settings\ndoes not necessarily translate to cross-modal\nvariants, where models can still exhibit notable\nfailures. Thinking-mode models consistently\noutperform their non-thinking counterparts in\ntransfer robustness."
+    },
+    {
+      "bid": "b0207",
+      "kind": "text",
+      "page": 2,
+      "section": "1 Introduction",
+      "text": "• In a controlled study on Qwen3-VL-8B-Instruct, we\nfind that post-training paradigms strongly affect\ntransfer robustness: full SFT achieves perfect\nin-distribution accuracy but collapses on transfer\nvariants, whereas GSPO improves both in-distribution\nand transfer performance. Model scaling and\ngenerational evolution generally enhance robustness,\nthough gains are not monotonic, and distant-domain\ntransfer remains a bottleneck."
+    },
+    {
+      "bid": "b0208",
+      "kind": "heading",
+      "page": 2,
+      "section": "2 Related Work",
+      "text": "2 Related Work"
+    },
+    {
+      "bid": "b0209",
+      "kind": "heading",
+      "page": 2,
+      "section": "2.1 LLM Benchmark",
+      "text": "2.1 LLM Benchmark"
+    },
+    {
+      "bid": "b0210",
+      "kind": "text",
+      "page": 2,
+      "section": "2.1 LLM Benchmark",
+      "text": "In recent years, a large number of benchmarks (Ni et\nal., 2025) have been proposed to evaluate LLMs,\ncovering diverse tasks such as natural language\nunderstanding, machine translation, and text\ngeneration. Advanced LLMs have achieved remarkable\nperformance across these benchmarks. Recently, the\nevaluation paradigm has shifted from assessing\ntask-specific performance to measuring more general\ncapabilities (Cao et al., 2025), including reasoning\nability, instruction following, and knowledge\nunderstanding. Nevertheless, several studies"
+    },
+    {
+      "bid": "b0301",
+      "kind": "other",
+      "page": 3,
+      "section": "1 Introduction",
+      "text": "[Visual description] At left, rewrites of different\ntypes surround an original task without a defined\ndistance. At right, rewrites are laid out on a\nsimilarity scale running from near transfer (high\nsimilarity) to far transfer (low similarity). Round\nshapes denote knowledge-domain rewrites; square\nshapes denote modality-context rewrites.",
+      "label": "Figure 1 diagram"
+    },
+    {
+      "bid": "b0302",
+      "kind": "caption",
+      "page": 3,
+      "section": "1 Introduction",
+      "text": "Figure 1: Motivation for ReTRE. (Left) Existing\nrewrite-based evaluations often overlook the\nsimilarity between rewritten variants and the\noriginal task, and do not consider how performance\nchanges under controlled, structure-preserving\nrewrites. (Right) ReTRE categorizes rewrites into\ndistinct transfer level (near and far) within\nknowledge domain and modality context types. This\ndiscrete setting provides a solution to evaluate\ntransfer robustness.",
+      "label": "Figure 1"
+    },
+    {
+      "bid": "b0303",
+      "kind": "text",
+      "page": 3,
+      "section": "2.1 LLM Benchmark",
+      "text": "have revealed that the high scores achieved by\nmodels often result from surface-level pattern\nmatching rather than genuine comprehension. This\nissue is largely attributed to data leakage between\ntraining and evaluation datasets (Wu et al., 2024).\nTo mitigate this problem, one common approach is\ndata perturbation (Lunardi et al., 2025; Kirtane et\nal., 2025; Huang et al., 2025b), which introduces\nvariations to test the robustness of model\nreasoning. However, in practical scenarios, the same\nproblem can manifest in diverse forms, and existing\nperturbation methods do not systematically consider\nhow these forms differ in type or degree. This gap\nmotivates a more controlled evaluation framework."
+    },
+    {
+      "bid": "b0304",
+      "kind": "heading",
+      "page": 3,
+      "section": "2.2 Learning Transfer Theory",
+      "text": "2.2 Learning Transfer Theory"
+    },
+    {
+      "bid": "b0305",
+      "kind": "text",
+      "page": 3,
+      "section": "2.2 Learning Transfer Theory",
+      "text": "Learning transfer is a central concept in\neducational psychology, commonly defined as the\nability to apply acquired knowledge or skills beyond\nthe original learning context (Perkins et al.,\n1992). A widely adopted distinction in this\nliterature is between near transfer and far\ntransfer. Near transfer typically refers to\nsituations where the transfer context remains highly\nsimilar to the original learning context, whereas\nfar transfer involves applying the same underlying\nknowledge to contexts that differ substantially in\nsurface characteristics or situational framing.\nBarnett and Ceci (Barnett and Ceci, 2002) further\nformalize transfer by proposing a six dimensional\ntaxonomy. While this taxonomy provides a rich\nconceptual framework for analyzing human learning,\nseveral dimensions (e.g., social context and\nphysical context) are not directly applicable to\nmodel evaluation."
+    },
+    {
+      "bid": "b0306",
+      "kind": "heading",
+      "page": 3,
+      "section": "3 Method",
+      "text": "3 Method"
+    },
+    {
+      "bid": "b0307",
+      "kind": "heading",
+      "page": 3,
+      "section": "3.1 Problem Formulation",
+      "text": "3.1 Problem Formulation"
+    },
+    {
+      "bid": "b0308",
+      "kind": "text",
+      "page": 3,
+      "section": "3.1 Problem Formulation",
+      "text": "We define transfer robustness as the performance\nchange under controlled shifts in task\nmanifestation, while the underlying reasoning\nprocedure is preserved. Given a source dataset D_src\n= {(x, y)}, we construct a target dataset D_tar =\n{(x′, y′)} using a multi-agent system M that applies\na transformation T under a transfer setting s:"
+    },
+    {
+      "bid": "b0309",
+      "kind": "other",
+      "page": 3,
+      "section": "3.1 Problem Formulation",
+      "text": "(x′, y′) = T(x, y; s) via M, s.t. L_core(x′) ≈ L(x).",
+      "label": "Equation 1"
+    },
+    {
+      "bid": "b0310",
+      "kind": "text",
+      "page": 3,
+      "section": "3.1 Problem Formulation",
+      "text": "Here L(·) extracts the reasoning procedure required\nto solve the original task, and L_core(·) denotes\nthe core reasoning component of the transferred\ntask. The constraint enforces that solving x′ relies\non the same solution procedure as x, while\npermitting limited auxiliary scaffolding to keep the\ntransferred instance self-contained and to prevent\nanswer leakage (e.g., the solution appearing\nverbatim in the problem text)."
+    },
+    {
+      "bid": "b0311",
+      "kind": "text",
+      "page": 3,
+      "section": "3.1 Problem Formulation",
+      "text": "For mathematical reasoning tasks, we typically\npreserve the original answer since domain transfer\nmaintains numerical relationships directly. For\nnatural science question answering, however,\ndirectly re-contextualizing domain-specific concepts\n(e.g., chemical reactions, physical laws) into\nunrelated"
+    },
+    {
+      "bid": "b0401",
+      "kind": "text",
+      "page": 4,
+      "section": "3.1 Problem Formulation",
+      "text": "domains would require external prerequisite\nknowledge. To address this, we wrap the transferred\ncontent within a fictional scenario and provide\nexplicit rule descriptions with minimal\ndemonstrations, enabling the model to solve the\nproblem using the same reasoning procedure without\nrelying on real-world domain knowledge. In such\ncases, the answer may differ in surface form, but\nthe underlying solution procedure remains\nequivalent."
+    },
+    {
+      "bid": "b0402",
+      "kind": "text",
+      "page": 4,
+      "section": "3.1 Problem Formulation",
+      "text": "We apply this formulation to two task families: (1)\nmathematical reasoning, where the output is a\nshort-form answer derived from quantitative\nrelations, and (2) natural science question\nanswering, where the model selects the correct\noption from multiple choices. The same transfer\nframework applies to both families, though the\nconcrete rewrite operations differ across tasks and\ntransfer axes."
+    },
+    {
+      "bid": "b0403",
+      "kind": "heading",
+      "page": 4,
+      "section": "3.2 Data Transfer Pipeline",
+      "text": "3.2 Data Transfer Pipeline"
+    },
+    {
+      "bid": "b0404",
+      "kind": "text",
+      "page": 4,
+      "section": "3.2 Data Transfer Pipeline",
+      "text": "Figure 2 illustrates our three-layer\nGenerator-Validator pipeline. Each layer pairs a\ngenerator agent with a validator agent. The pipeline\nemploys layer-wise retry: if a candidate fails\nvalidation, we regenerate at that layer without\ndiscarding validated outputs from earlier layers.\nInstances that exceed the maximum retry limit are\ndiscarded from the final dataset."
+    },
+    {
+      "bid": "b0405",
+      "kind": "text",
+      "page": 4,
+      "section": "3.2 Data Transfer Pipeline",
+      "text": "Layer 1 focuses on structure extraction. Agent1\n(Extractor) extracts a transferable representation\nfrom the source instance. For mathematical\nreasoning, this representation records the essential\nquantitative entities, constraints, and the minimal\nsolution skeleton needed to compute the answer. For\nnatural science question answering, it captures the\ninformation required to determine the correct option\nwhile preserving the original question intent and\ndecision structure. When the transfer axis is\nmodality context, the extractor additionally\nproduces a structured split: Part A contains the\nquestion frame and options, while Part B contains\nthe content to be converted to another modality. The\nextractor also assigns a content type label for Part\nB, such as numerical values, process descriptions,\nor relational mappings. Agent2 (Validator) then\nchecks that the extraction is faithful to the\noriginal and contains no hallucinated information.\nFor modality context transfers, it additionally\nverifies complementarity: neither Part A nor Part B\nalone should be sufficient to solve the problem, yet\ntheir combination must provide all information\nnecessary for solving."
+    },
+    {
+      "bid": "b0406",
+      "kind": "text",
+      "page": 4,
+      "section": "3.2 Data Transfer Pipeline",
+      "text": "Layer 2 handles transfer design. Agent3 (Designer)\nconverts the extracted structure into a concrete\ntransfer plan under the chosen axis and level. For\nknowledge domain transfers, the designer specifies a\ntarget context and constructs a mapping that\nrewrites domain entities and terminology while\nkeeping the abstract variables, relations, and\nsolution skeleton fixed. Near transfer uses a\ncontext within a closely related domain family,\nwhile far transfer targets a substantially different\ndomain. For natural science question answering,\nsince domain-specific concepts cannot be directly\nre-contextualized without introducing external\nprerequisites, the designer constructs a fictional\nscenario with explicit rule descriptions and minimal\ndemonstrations, ensuring the instance remains\nsolvable from the provided information alone. For\nmodality context near transfer, the designer\nproduces a table schema to organize the data. For\nmodality context far transfer, the design strategy\ndiffers by task family: for mathematical reasoning,\nthe designer produces a visualization specification\nto guide subsequent code generation; for natural\nscience question answering, the designer produces a\ndetailed image generation prompt that a\ntext-to-image model can follow directly."
+    },
+    {
+      "bid": "b0407",
+      "kind": "text",
+      "page": 4,
+      "section": "3.2 Data Transfer Pipeline",
+      "text": "We adopt different strategies because mathematical\nproblems involve explicit numerical data that can be\nprecisely rendered through programmatic plotting,\nwhereas science problems often involve complex\nconceptual structures (e.g., molecular diagrams,\nreaction pathways) that are more naturally produced\nby generative image models. In all cases, the\nstrategy must avoid embedding the question text or\nanswer options in the visual artifact and must\nintroduce meaningful non-textual visual structure.\nAgent4 (Validator) verifies that the plan is\ncompatible with the extracted structure, preserves\nsolvability, and introduces no unstated external\ndependencies."
+    },
+    {
+      "bid": "b0408",
+      "kind": "text",
+      "page": 4,
+      "section": "3.2 Data Transfer Pipeline",
+      "text": "Layer 3 performs problem generation. Agent5\n(Generator) synthesizes the final transferred\ninstance. For knowledge domain transfers, the\ngenerator instantiates the mapping and rewrites the\ntask into the target context while preserving the\ncore structure. For modality context near transfer,\nit renders the designated content into a structured\nformat such as a Markdown table and merges it with\nthe question frame. For modality context far\ntransfer, the generation process depends on the task\nfamily: for mathematical reasoning, the generator\nproduces executable plotting code based on the\nvisualization specification and executes it in a\nsandboxed environment to render the diagram; for\nnatural science"
+    },
+    {
+      "bid": "b0501",
+      "kind": "other",
+      "page": 5,
+      "section": "3.2 Data Transfer Pipeline",
+      "text": "[Visual description] The workflow has three layers.\nStructure extraction pairs Agent1 (Extractor) with\nAgent2 (Validator). Transfer design pairs Agent3\n(Designer) with Agent4 (Validator). Problem\ngeneration pairs Agent5 (Generator) with Agent6\n(Validator). Validation failures feed reasons back\nfor retries; successful results advance to the next\nlayer or enter the final dataset. The examples\ninclude reframing 4^x = 8 as repeated scaling of a\nsystem’s capacity (math KD-Near), and moving the\nstarting and target structures into a visual diagram\nfor a chemistry question (science QA MC-Far).",
+      "label": "Figure 2 workflow and examples"
+    },
+    {
+      "bid": "b0502",
+      "kind": "caption",
+      "page": 5,
+      "section": "3.2 Data Transfer Pipeline",
+      "text": "Figure 2: The ReTRE data transfer framework. Each\nlayer forms a Generator-Validator pair with\niterative refinement until the validation criteria\nare satisfied or the retry limit is reached. The\nbottom panel shows representative transfer examples\nfor a math reasoning task and a science QA task. For\nspace reasons, we omit the multiple-choice options\nin the science QA example; the options remain\nidentical to the original after MC transfer.",
+      "label": "Figure 2"
+    },
+    {
+      "bid": "b0503",
+      "kind": "text",
+      "page": 5,
+      "section": "3.2 Data Transfer Pipeline",
+      "text": "question answering, the generator invokes a\ntext-to-image model to produce the visual artifact.\nIn both cases, the visual component is paired with\nthe textual question and options. Agent6 (Validator)\nperforms end-to-end validation, accepting a\ncandidate only when it satisfies structure\npreservation, information sufficiency, answer\nconsistency, and leakage prevention. For modality\ncontext transfers, it additionally verifies that the\ntextual and visual components remain complementary,\nensuring that solving the problem requires\nintegrating both rather than reading the answer from\neither component alone. Only instances passing all\nvalidation criteria are added to the final dataset."
+    },
+    {
+      "bid": "b0504",
+      "kind": "heading",
+      "page": 5,
+      "section": "4 Experiments",
+      "text": "4 Experiments"
+    },
+    {
+      "bid": "b0505",
+      "kind": "text",
+      "page": 5,
+      "section": "4 Experiments",
+      "text": "Our experiments mainly investigate how the\nperformance of the model changes when it is applied\nto variant data as the transfer distance increases.\nIf the model performance remains stable, it\nindicates that the model has transfer robustness."
+    },
+    {
+      "bid": "b0506",
+      "kind": "heading",
+      "page": 5,
+      "section": "4.1 Setup",
+      "text": "4.1 Setup"
+    },
+    {
+      "bid": "b0507",
+      "kind": "text",
+      "page": 5,
+      "section": "4.1 Setup",
+      "text": "We select MATH500 (Lightman et al., 2023) and GPQA\n(Rein et al., 2024) as the baseline datasets, which\nare typical evaluation datasets in the fields of\nmathematics and natural sciences. We use the\nmulti-agent framework to construct the Near and Far\ntransfer data in Knowledge Domain and Modality\nContext dimensions. Due to the involvement of image\ninput, the models we choose all support multimodal\ninput. We select the currently advanced models for\nexamination, including gpt-5-mini (OpenAI, 2025a),\no4-mini (OpenAI, 2025b), claude-haiku-4-5-20251001\nand claude-haiku-4-5-20251001-thinking (Anthropic,\n2025), gemini-3-pro-all,\ngemini-2.5-flash-lite-nothinking and\ngemini-2.5-flash-lite-thinking (Comanici et al.,\n2025). To enhance the reliability of the\nexperimental results, we set the temperature to 0\nfor all models and use pass@1 as the metric."
+    },
+    {
+      "bid": "b0508",
+      "kind": "heading",
+      "page": 5,
+      "section": "4.2 Main Results",
+      "text": "4.2 Main Results"
+    },
+    {
+      "bid": "b0509",
+      "kind": "text",
+      "page": 5,
+      "section": "4.2 Main Results",
+      "text": "Table 1 reports the comprehensive evaluation on\nMATH500. Across all evaluated multimodal LLMs, we\nobserve a consistent transfer gap: performance is\ngenerally preserved under near-transfer settings but\ndrops under far-transfer settings, with the largest\ndegradations appearing in the most challenging\nshifts. Among the models,\nclaude-haiku-4-5-20251001-thinking achieves the\nhighest accuracy on the Original setting (93.5%),\nwhile gemini-3-pro-all attains the best average\naccuracy across all settings, indicating strong\nperformance."
+    },
+    {
+      "bid": "b0601",
+      "kind": "text",
+      "page": 6,
+      "section": "4.2 Main Results",
+      "text": "What’s more, thinking-mode models tend to be more\ntransfer-robust than their non-thinking\ncounterparts. For example,\nclaude-haiku-4-5-20251001-thinking outperforms\nclaude-haiku-4-5-20251001 across all transferred\nsettings. This pattern suggests that explicit\ndeliberation mechanisms can mitigate degradation\nwhen task manifestations change while the underlying\nsolution structure is preserved."
+    },
+    {
+      "bid": "b0602",
+      "kind": "text",
+      "page": 6,
+      "section": "4.2 Main Results",
+      "text": "To contextualize these performance trends, Figure 3\nvisualizes the embedding distribution of original\nand transferred instances using representations\nextracted by qwen2.5-vl-embedding (Bai et al.,\n2025b). The distribution highlights a clear contrast\nbetween transfer types. Modality-context variants\nremain close to the Original cluster, suggesting\nthat they preserve semantic proximity in the\nembedding space. However, semantic proximity does\nnot guarantee cross-modal correctness: despite\nclustering near the Original, MC-Far introduces\nvisual inputs that can still trigger failures, and\nseveral models exhibit marked drops from their\ntext-based performance (e.g., gemini-3-pro-all:\n93.1% to 84.6%; gpt-5-mini: 89.9% to 76.8%). These\nresults indicate that strong text performance does\nnot necessarily translate to cross-modal variants,\neven when the task semantics remain closely aligned."
+    },
+    {
+      "bid": "b0603",
+      "kind": "text",
+      "page": 6,
+      "section": "4.2 Main Results",
+      "text": "Importantly, rewrites do not uniformly reduce\nperformance. In MC-Near, multiple models slightly\nimprove over the Original setting (e.g.,\ngemini-3-pro-all: 93.1% to 93.5%; gpt-5-mini: 89.9%\nto 91.2%; gemini-2.5-flash-lite-nothinking: 85.6% to\n90.2%). A plausible explanation is a\nstructured-formatting effect: converting free-form\ntext into well-organized tables reduces parsing\nambiguity and facilitates information extraction.\nThis benefit weakens for MC-Far, where the shift to\nvisual representations introduces additional\nperception and grounding challenges."
+    },
+    {
+      "bid": "b0604",
+      "kind": "text",
+      "page": 6,
+      "section": "4.2 Main Results",
+      "text": "In contrast, knowledge-domain variants form\nseparated clusters that are farther from the\nOriginal distribution, reflecting substantial\nsemantic drift under KD transfer. Consistent with\nthis shift, all models show degradation on KD-Far\n(e.g., gemini-3-pro-all: 93.1% to 84.9%; gpt-5-mini:\n89.9% to 80.0%). Overall, the results suggest that\ncurrent models are comparatively more resilient to\npresentation changes within text (MC-Near) than to\nlarge semantic shifts across domains (KD-Far), while\ncross-modal transfer (MC-Far) remains a distinct\nfailure mode where strong text performance can mask\nsignificant weaknesses."
+    },
+    {
+      "bid": "b0605",
+      "kind": "other",
+      "page": 6,
+      "section": "4.2 Main Results",
+      "text": "[Visual description] Two-dimensional t-SNE\nprojection of MATH500 problem embeddings (306\nquestions; qwen2.5-vl-embedding). The legend\nincludes Original, KD-Near, KD-Far, MC-Near and\nMC-Far. Modality variants overlap the Original\ndistribution, while knowledge-domain variants have\nmore separated concentrations.",
+      "label": "Figure 3 plot"
+    },
+    {
+      "bid": "b0606",
+      "kind": "caption",
+      "page": 6,
+      "section": "4.2 Main Results",
+      "text": "Figure 3: t-SNE visualization of problem embeddings\nextracted by qwen2.5-vl-embedding. The distribution\nreveals a fundamental distinction: Modality Context\nvariants cluster closely with the Original problems,\nindicating semantic preservation. In contrast,\nKnowledge Domain variants form distinct, isolated\nclusters, reflecting significant semantic drift.",
+      "label": "Figure 3"
+    },
+    {
+      "bid": "b0607",
+      "kind": "heading",
+      "page": 6,
+      "section": "4.3 Do Different Post-training Paradigms Have an Impact on the Transfer Robustness of the Model?",
+      "text": "4.3 Do Different Post-training Paradigms Have an\nImpact on the Transfer Robustness of the Model?"
+    },
+    {
+      "bid": "b0608",
+      "kind": "text",
+      "page": 6,
+      "section": "4.3 Do Different Post-training Paradigms Have an Impact on the Transfer Robustness of the Model?",
+      "text": "To verify the impact of different training paradigms\non the robustness of model transfer, we conducted a\ncontrolled experiment. We trained the\nQwen3-VL-8B-Instruct model on the MATH500 dataset\nusing full-scale SFT and GSPO methods, and then\nevaluated it on the corresponding four sets of\ntransfer data."
+    },
+    {
+      "bid": "b0609",
+      "kind": "text",
+      "page": 6,
+      "section": "4.3 Do Different Post-training Paradigms Have an Impact on the Transfer Robustness of the Model?",
+      "text": "The experimental results present a striking contrast\nbetween the two post-training paradigms, as shown in\nTable 2. We first observe that SFT induces a\nrobustness collapse. While the SFT model achieves a\nperfect accuracy of 100% on the Original dataset,\nits performance collapses catastrophically across\nall transfer variants. For instance, accuracy on the\nMC-Far and KD-Near datasets drops to 43.4% and 47.1%\nrespectively, significantly lower than the Base\nmodel (68.6% and 64.4%). This suggests that the SFT\nparadigm drives the model towards rote memorization\nof specific training instances, sacrificing\ngeneralization for in-distribution performance."
+    },
+    {
+      "bid": "b0610",
+      "kind": "text",
+      "page": 6,
+      "section": "4.3 Do Different Post-training Paradigms Have an Impact on the Transfer Robustness of the Model?",
+      "text": "In stark contrast, GSPO enhances generalization and\ndemonstrates superior capability. It not only\noutperforms the Base model on the Original dataset\n(85.3% vs 77.5%) but also significantly improves\ntransfer robustness (e.g., 74.2% on KD-Near vs Base\n64.4% on KD-Near). Unlike SFT, GSPO improves the\nmodel’s alignment with the target"
+    },
+    {
+      "bid": "b0701",
+      "kind": "table",
+      "page": 7,
+      "section": "4.2 Main Results",
+      "text": "Table 1. MATH500 evaluation, pass@1.\nModel    |    Original    |    KD-Near    |    KD-Far    |    MC-Near    |    MC-Far\ngemini-3-pro-all    |    93.1%    |    87.5%    |    84.9%    |    93.5%    |    84.6%\nclaude-haiku-4-5-20251001-thinking    |    93.5%    |    85.9%    |    81.6%    |    91.8%    |    89.5%\no4-mini    |    92.2%    |    84.2%    |    80.7%    |    91.2%    |    81.7%\nclaude-haiku-4-5-20251001    |    91.2%    |    80.6%    |    79.0%    |    88.2%    |    85.3%\ngpt-5-mini    |    89.9%    |    82.9%    |    80.0%    |    91.2%    |    76.8%\ngemini-2.5-flash-lite-thinking    |    89.5%    |    82.6%    |    76.1%    |    87.6%    |    82.7%\ngemini-2.5-flash-lite-nothinking    |    85.6%    |    78.3%    |    75.4%    |    90.2%    |    85.3%",
+      "label": "Table 1"
+    },
+    {
+      "bid": "b0702",
+      "kind": "caption",
+      "page": 7,
+      "section": "4.2 Main Results",
+      "text": "Table 1: Main evaluation results on the MATH500\nbenchmark.",
+      "label": "Table 1"
+    },
+    {
+      "bid": "b0703",
+      "kind": "table",
+      "page": 7,
+      "section": "4.3 Post-training and transfer robustness",
+      "text": "Table 2. MATH500, Qwen3-VL-8B-Instruct Base, SFT and GSPO, pass@1.\nModel    |    Original    |    KD-Near    |    KD-Far    |    MC-Near    |    MC-Far\nQwen3-VL-8B-Instruct    |    77.5%    |    64.4%    |    59.5%    |    75.2%    |    68.6%\nQwen3-VL-8B-Instruct(SFT)    |    100.0%    |    47.1%    |    48.0%    |    55.6%    |    43.4%\nQwen3-VL-8B-Instruct(GSPO)    |    85.3%    |    74.2%    |    69.0%    |    85.3%    |    76.8%",
+      "label": "Table 2"
+    },
+    {
+      "bid": "b0704",
+      "kind": "caption",
+      "page": 7,
+      "section": "4.3 Post-training and transfer robustness",
+      "text": "Table 2: Performance comparison of Base, SFT, and\nGSPO settings.",
+      "label": "Table 2"
+    },
+    {
+      "bid": "b0705",
+      "kind": "other",
+      "page": 7,
+      "section": "4.4 Transfer in natural science reasoning",
+      "text": "[Visual description] Two-dimensional t-SNE\nprojection of GPQA problem embeddings (103\nquestions; qwen2.5-vl-embedding). The legend\nincludes Original, KD-Near, KD-Far, MC-Near and\nMC-Far. KD-Far points form a visually distinct\nconcentration, and modality-context variants overlap\nthe Original points.",
+      "label": "Figure 4 plot"
+    },
+    {
+      "bid": "b0706",
+      "kind": "caption",
+      "page": 7,
+      "section": "4.4 Transfer in natural science reasoning",
+      "text": "Figure 4: t-SNE visualization of GPQA embeddings.\nKD-Far instances separate distinctly from the\noriginal distribution, while MC variants remain\nentangled, indicating different degrees of semantic\nshift.",
+      "label": "Figure 4"
+    },
+    {
+      "bid": "b0707",
+      "kind": "text",
+      "page": 7,
+      "section": "4.3 Do Different Post-training Paradigms Have an Impact on the Transfer Robustness of the Model?",
+      "text": "domain without overfitting to the specific phrasing\nor parameters of the training set."
+    },
+    {
+      "bid": "b0708",
+      "kind": "heading",
+      "page": 7,
+      "section": "4.4 How Robust are Models under Transfer in Natural Science Reasoning?",
+      "text": "4.4 How Robust are Models under Transfer in Natural\nScience Reasoning?"
+    },
+    {
+      "bid": "b0709",
+      "kind": "text",
+      "page": 7,
+      "section": "4.4 How Robust are Models under Transfer in Natural Science Reasoning?",
+      "text": "We evaluate model transfer robustness on GPQA, a\nnatural science multiple-choice benchmark. Adopting\nthe same two-axis design as in our main experiment\n(Knowledge Domain and Modality Context), we\nconstruct four transfer variants for 103 GPQA\nproblems. Table 3 reports the accuracy across the\noriginal questions and all transfer settings."
+    },
+    {
+      "bid": "b0710",
+      "kind": "text",
+      "page": 7,
+      "section": "4.4 How Robust are Models under Transfer in Natural Science Reasoning?",
+      "text": "Overall, transfer shifts consistently degrade\nperformance for state-of-the-art models, with MC-Far\npresenting the most significant challenge. For\ninstance, gemini-3-pro-all achieves 91.3% on the\noriginal questions but drops 21.3 percentage points\nto 70.0% on MC-Far. Similarly, o4-mini declines from\n82.5% to 64.1% in the same setting. Interestingly,\ngpt-5-mini shows balanced degradation across both\naxes, with comparable performance on KD-Far (68.9%)\nand MC-Far (68.0%)."
+    },
+    {
+      "bid": "b0711",
+      "kind": "text",
+      "page": 7,
+      "section": "4.4 How Robust are Models under Transfer in Natural Science Reasoning?",
+      "text": "To interpret these patterns from a representation\nperspective, we visualize the embedding distribution\nin Figure 4. This highlights a critical insight:\nalthough MC-Far causes the most severe performance\ndegradation, the problems remain semantically close\nto the source in the text embedding space. This\nsuggests that the difficulty of Modality Context\ntransfer stems not from semantic drift, but from the\nchallenge of cross-modal grounding required to\ninterpret the visual transformation."
+    },
+    {
+      "bid": "b0712",
+      "kind": "text",
+      "page": 7,
+      "section": "4.4 How Robust are Models under Transfer in Natural Science Reasoning?",
+      "text": "In contrast, near-transfer settings yield\nperformance largely consistent with the original.\nMost models exhibit only minor fluctuations, which\nwe attribute to the inherent similarity between\nnear-transfer variants and the original questions,\ncombined with the limited granularity of pass@1\nevaluation on 103 items (each problem corresponds to\napproximately 0.97% accuracy). We also note that\nsome weaker models score higher on certain transfer\nvariants than on the original questions. For\nexample, gemini-2.5-flash-lite-nothinking improves\nfrom 49.5% to 53.4% on KD-Near and 54.4% on MC-Near.\nThis suggests that the expert-level phrasing of GPQA\nmay pose additional linguistic challenges for models\nwith limited reasoning capacity, which the rewritten\nvariants inadvertently alleviate."
+    },
+    {
+      "bid": "b0801",
+      "kind": "table",
+      "page": 8,
+      "section": "4.4 Transfer in natural science reasoning",
+      "text": "Table 3. GPQA (103 problems), accuracy / pass@1.\nModel    |    Original    |    KD-Near    |    KD-Far    |    MC-Near    |    MC-Far\ngemini-3-pro-all    |    91.3%    |    82.5%    |    81.6%    |    88.3%    |    70.0%\ngpt-5-mini    |    84.5%    |    79.6%    |    68.9%    |    81.6%    |    68.0%\no4-mini    |    82.5%    |    81.5%    |    70.9%    |    74.8%    |    64.1%\nclaude-haiku-4-5-20251001-thinking    |    70.9%    |    72.8%    |    66.0%    |    71.8%    |    62.1%\ngemini-2.5-flash-lite-thinking    |    63.1%    |    62.1%    |    52.4%    |    59.2%    |    51.6%\nclaude-haiku-4-5-20251001    |    58.3%    |    66.0%    |    54.4%    |    57.3%    |    54.4%\ngemini-2.5-flash-lite-nothinking    |    49.5%    |    53.4%    |    52.4%    |    54.4%    |    43.7%",
+      "label": "Table 3"
+    },
+    {
+      "bid": "b0802",
+      "kind": "caption",
+      "page": 8,
+      "section": "4.4 Transfer in natural science reasoning",
+      "text": "Table 3: Evaluation results on GPQA (103 problems).\nWe report accuracy (%) on the original questions and\nfour transfer settings (KD/MC × Near/Far).",
+      "label": "Table 3"
+    },
+    {
+      "bid": "b0803",
+      "kind": "heading",
+      "page": 8,
+      "section": "5 Conclusion",
+      "text": "5 Conclusion"
+    },
+    {
+      "bid": "b0804",
+      "kind": "text",
+      "page": 8,
+      "section": "5 Conclusion",
+      "text": "This work examines the transfer robustness of large\nlanguage models under controlled,\nstructure-preserving task transformations. We\nintroduce ReTRE, a transfer-oriented evaluation\nframework that varies task manifestations along\nKnowledge Domain and Modality Context axes at near\nand far levels, while preserving the underlying\nsolution structure through a multi-agent pipeline.\nExperiments on mathematical reasoning and natural\nscience QA reveal a consistent transfer gap:\nperformance remains relatively stable under near\ntransfer but degrades substantially under far\ntransfer, especially for knowledge-domain shifts.\nNotably, strong performance on text-based settings\ndoes not necessarily translate to cross-modal\nvariants, where models can struggle even when the\nunderlying reasoning structure is preserved. Further\nanalyses show that RL-based post-training improves\ntransfer robustness, whereas supervised fine-tuning\ncan overfit in-distribution data and collapse under\ntransfer."
+    },
+    {
+      "bid": "b0805",
+      "kind": "heading",
+      "page": 8,
+      "section": "Limitations",
+      "text": "Limitations"
+    },
+    {
+      "bid": "b0806",
+      "kind": "text",
+      "page": 8,
+      "section": "Limitations",
+      "text": "Our work has certain limitations, and these\nlimitations should be acknowledged. Firstly, we\nconstructed transfer variants for the MATH500 and\nGPQA-diamond datasets. However, not all of them were\nsuccessfully constructed. For instance, there were\nonly 306 transfer variants for MATH500.\nAdditionally, considering economic benefits, for the\nimage construction of MATH500, we used code to draw\nthe pictures. For GPQA, we attempted to use the same\nconfiguration models (gemini-2.5-flash and\ngpt-5-mini) from MATH500 to generate data, but the\nsuccess rate was too low. Therefore, we replaced\nthem with gemini-3-pro-all and gpt-5.2 to act as\nagents, and used gemini-3-pro-image-preview to\ngenerate images. We considered that this was because\ngemini-2.5-flash itself had difficulties in\nunderstanding the task (due to budget\nconsiderations, we did not provide sufficient\nreasoning configurations). However, the focus of our\nwork is on evaluating the model, not the way of data\nconstruction. In the future, we will consider how to\nutilize open-source models to construct data for\nevaluating SOTA models."
+    },
+    {
+      "bid": "b0807",
+      "kind": "heading",
+      "page": 8,
+      "section": "Acknowledgements",
+      "text": "Acknowledgements"
+    },
+    {
+      "bid": "b0808",
+      "kind": "text",
+      "page": 8,
+      "section": "Acknowledgements",
+      "text": "We acknowledge the support of the National Natural\nScience Foundation of China under Grant (No.\n62572336, No. 62272334, No. 62577050), the\nLaboratory for Big Data Research and Intelligent\nDecision Making on Graduate Employment at Soochow\nUniversity, the \"Pioneer\" and \"Leading Goose\" R&D\nProgram of Zhejiang (No. 2026C02A1236)."
+    },
+    {
+      "bid": "b0809",
+      "kind": "heading",
+      "page": 8,
+      "section": "References",
+      "text": "References"
+    },
+    {
+      "bid": "b0810",
+      "kind": "text",
+      "page": 8,
+      "section": "References",
+      "text": "Anthropic. 2025. Claude 4.5 and claude haiku 4.5.\nhttps://www.anthropic.com/news/claude-haiku-4-5.\nAccessed 2025-11-03."
+    },
+    {
+      "bid": "b0811",
+      "kind": "text",
+      "page": 8,
+      "section": "References",
+      "text": "Shuai Bai, Yuxuan Cai, Ruizhe Chen, Keqin Chen,\nXionghui Chen, Zesen Cheng, Lianghao Deng, Wei Ding,\nChang Gao, Chunjiang Ge, Wenbin Ge, Zhifang Guo,\nQidong Huang, Jie Huang, Fei Huang, Binyuan Hui,\nShutong Jiang, Zhaohai Li, Mingsheng Li, and 45\nothers. 2025a. Qwen3-vl technical report. arXiv\npreprint arXiv:2511.21631."
+    },
+    {
+      "bid": "b0812",
+      "kind": "text",
+      "page": 8,
+      "section": "References",
+      "text": "Shuai Bai, Keqin Chen, Xuejing Liu, Jialin Wang,\nWenbin Ge, Sibo Song, Kai Dang, Peng Wang, Shi-jie\nWang, Jun Tang, Humen Zhong, Yuanzhi Zhu, Mingkun\nYang, Zhaohai Li, Jianqiang Wan, Pengfei Wang, Wei\nDing, Zheren Fu, Yiheng Xu, and 8 others. 2025b.\nQwen2.5-vl technical report. arXiv preprint\narXiv:2502.13923."
+    },
+    {
+      "bid": "b0813",
+      "kind": "text",
+      "page": 8,
+      "section": "References",
+      "text": "Susan M Barnett and Stephen J Ceci. 2002. When and\nwhere do we apply what we learn?: A taxonomy for far\ntransfer. Psychological bulletin, 128(4):612."
+    },
+    {
+      "bid": "b0814",
+      "kind": "text",
+      "page": 8,
+      "section": "References",
+      "text": "Yixin Cao, Shibo Hong, Xinze Li, Jiahao Ying, Yubo\nMa, Haiyuan Liang, Yantao Liu, Zijun Yao, Xiaozhi"
+    },
+    {
+      "bid": "b0901",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Wang, Dan Huang, and 1 others. 2025. Toward\ngeneralizable evaluation in the llm era: A survey\nbeyond benchmarks. arXiv preprint arXiv:2504.18838."
+    },
+    {
+      "bid": "b0902",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Gheorghe Comanici, Eric Bieber, Mike Schaekermann,\nIce Pasupat, Noveen Sachdeva, Inderjit Dhillon,\nMarcel Blistein, Ori Ram, Dan Zhang, Evan Rosen,\nLuke Marris, Sam Petulla, Colin Gaffney, Asaf\nAharoni, Nathan Lintz, Tiago Cardal Pais, Henrik\nJacobsson, Idan Szpektor, Nan-Jiang Jiang, and 3416\nothers. 2025. Gemini 2.5: Pushing the frontier with\nadvanced reasoning, multimodality, long context, and\nnext generation agentic capabilities. Preprint,\narXiv:2507.06261."
+    },
+    {
+      "bid": "b0903",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Margaret L Hilton and James W Pellegrino. 2012.\nEducation for life and work: Developing transferable\nknowledge and skills in the 21st century. National\nAcademies Press."
+    },
+    {
+      "bid": "b0904",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Kaixuan Huang, Jiacheng Guo, Zihao Li, Xiang Ji,\nJiawei Ge, Wenzhe Li, Yingqing Guo, Tianle Cai, Hui\nYuan, Runzhe Wang, and 1 others. 2025a.\nMath-perturb: Benchmarking llms’ math reasoning\nabilities against hard perturbations. arXiv preprint\narXiv:2502.06453."
+    },
+    {
+      "bid": "b0905",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Shulin Huang, Linyi Yang, Yan Song, Shuang Chen,\nLeyang Cui, Ziyu Wan, Qingcheng Zeng, Ying Wen, Kun\nShao, Weinan Zhang, and 1 others. 2025b. Thinkbench:\nDynamic out-of-distribution evaluation for robust\nllm reasoning. arXiv preprint arXiv:2502.16268."
+    },
+    {
+      "bid": "b0906",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Neeraja Kirtane, Yuvraj Khanna, and Peter Relan.\n2025. Mathrobust-lv: Evaluation of large language\nmodels’ robustness to linguistic variations in\nmathematical reasoning. arXiv preprint\narXiv:2510.06430."
+    },
+    {
+      "bid": "b0907",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Hunter Lightman, Vineet Kosaraju, Yura Burda, Harri\nEdwards, Bowen Baker, Teddy Lee, Jan Leike, John\nSchulman, Ilya Sutskever, and Karl Cobbe. 2023.\nLet’s verify step by step. arXiv preprint\narXiv:2305.20050."
+    },
+    {
+      "bid": "b0908",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Riccardo Lunardi, Vincenzo Della Mea, Stefano\nMizzaro, and Kevin Roitero. 2025. On robustness and\nreliability of benchmark-based evaluation of llms.\nPreprint, arXiv:2509.04013."
+    },
+    {
+      "bid": "b0909",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Alhassan Mumuni and Fuseini Mumuni. 2025. Large\nlanguage models for artificial general intelligence\n(agi): A survey of foundational principles and\napproaches. arXiv preprint arXiv:2501.03151."
+    },
+    {
+      "bid": "b0910",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Shiwen Ni, Guhong Chen, Shuaimin Li, Xuanang Chen,\nSiyi Li, Bingli Wang, Qiyao Wang, Xingjian Wang,\nYifan Zhang, Liyang Fan, Chengming Li, Ruifeng Xu,\nLe Sun, and Min Yang. 2025. A survey on large\nlanguage model benchmarks. Preprint,\narXiv:2508.15361."
+    },
+    {
+      "bid": "b0911",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "OpenAI. 2025a. Introducing gpt-5.\nhttps://openai.com/index/introducing-gpt-5/.\nAccessed 2025-11-03. OpenAI. 2025b. Introducing\nopenai o3 and o4-mini.\nhttps://openai.com/index/introducing-o3-and-o4-mini/.\nAccessed 2025-11-03."
+    },
+    {
+      "bid": "b0912",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "David N Perkins, Gavriel Salomon, and 1 others.\n1992. Transfer of learning. International\nencyclopedia of education, 2(2):6452–6457."
+    },
+    {
+      "bid": "b0913",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "David Rein, Betty Li Hou, Asa Cooper Stickland,\nJackson Petty, Richard Yuanzhe Pang, Julien Dirani,\nJulian Michael, and Samuel R. Bowman. 2024. GPQA: A\ngraduate-level google-proof q&a benchmark. In First\nConference on Language Modeling."
+    },
+    {
+      "bid": "b0914",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Peng Wang, Shuai Bai, Sinan Tan, Shijie Wang, Zhihao\nFan, Jinze Bai, Keqin Chen, Xuejing Liu, Jialin\nWang, Wenbin Ge, Yang Fan, Kai Dang, Mengfei Du,\nXuancheng Ren, Rui Men, Dayiheng Liu, Chang Zhou,\nJingren Zhou, and Junyang Lin. 2024a. Qwen2-vl:\nEnhancing vision-language model’s perception of the\nworld at any resolution. arXiv preprint\narXiv:2409.12191."
+    },
+    {
+      "bid": "b0915",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Siyuan Wang, Zhuohan Long, Zhihao Fan, Zhongyu Wei,\nand Xuanjing Huang. 2024b. Benchmark self-evolving:\nA multi-agent framework for dynamic llm evaluation.\narXiv preprint arXiv:2402.11443."
+    },
+    {
+      "bid": "b0916",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Xiaobao Wu, Liangming Pan, Yuxi Xie, Ruiwen Zhou,\nShuai Zhao, Yubo Ma, Mingzhe Du, Rui Mao, Anh Tuan\nLuu, and William Yang Wang. 2024. Antileakbench:\nPreventing data contamination by automatically\nconstructing benchmarks with updated real-world\nknowledge. arXiv preprint arXiv:2412.13670."
+    },
+    {
+      "bid": "b0917",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Chujie Zheng, Shixuan Liu, Mingze Li, Xiong-Hui\nChen, Bowen Yu, Chang Gao, Kai Dang, Yuqiong Liu,\nRui Men, An Yang, Jingren Zhou, and Junyang Lin.\n2025. Group sequence policy optimization. Preprint,\narXiv:2507.18071."
+    },
+    {
+      "bid": "b0918",
+      "kind": "text",
+      "page": 9,
+      "section": "References",
+      "text": "Huaixiu Steven Zheng, Swaroop Mishra, Hugh Zhang,\nXinyun Chen, Minmin Chen, Azade Nova, Le Hou,\nHeng-Tze Cheng, Quoc V. Le, Ed H. Chi, and Denny\nZhou. 2024. Natural plan: Benchmarking llms on\nnatural language planning. Preprint,\narXiv:2406.04520."
+    },
+    {
+      "bid": "b0919",
+      "kind": "heading",
+      "page": 9,
+      "section": "A Additional Experiments",
+      "text": "A Additional Experiments"
+    },
+    {
+      "bid": "b0920",
+      "kind": "heading",
+      "page": 9,
+      "section": "A.1 Does the Size of the Model Affect the Transfer Robustness?",
+      "text": "A.1 Does the Size of the Model Affect the Transfer\nRobustness?"
+    },
+    {
+      "bid": "b0921",
+      "kind": "text",
+      "page": 9,
+      "section": "A.1 Does the Size of the Model Affect the Transfer Robustness?",
+      "text": "To analyze whether scaling up model parameters\nnaturally confers transfer robustness, we conducted\na comparative experiment on the instruct model of\nQwen3-VL (Bai et al., 2025a) from 2B to 235B. As\nshown in Table 4, we observe a clear scaling law:\nincreasing model size from 2B to 235B yields overall\nperformance gains across transfer settings, though\nimprovements are not strictly monotonic at"
+    },
+    {
+      "bid": "b1001",
+      "kind": "text",
+      "page": 10,
+      "section": "A.1 Does the Size of the Model Affect the Transfer Robustness?",
+      "text": "every scale. Notably, the largest model (235B)\nexhibits the strongest resistance to domain shifts,\nparticularly in the challenging KD-Far setting\n(72.5%), significantly outperforming the 8B model\n(59.5%)."
+    },
+    {
+      "bid": "b1002",
+      "kind": "text",
+      "page": 10,
+      "section": "A.1 Does the Size of the Model Affect the Transfer Robustness?",
+      "text": "However, a granular inspection reveals that transfer\nrobustness does not scale linearly with parameter\ncount. Specifically, we observe diminishing returns\nat mid-scale. The transition from 2B to 4B yields a\nsubstantial gain in average robustness (+13.8%),\nsuggesting that the 2B model is severely\nunder-parameterized for complex reasoning tasks. In\ncontrast, scaling from 4B to 8B results in a\nrobustness plateau: average improvement narrows to\n1.7%, and notably, KD-Near accuracy even exhibits a\nmarginal decline (64.7% → 64.4%). This stagnation\nsuggests that mid-scale parameter increases, without\nconcurrent advances in architecture or data quality,\nmay saturate the model’s capacity for surface-level\npattern generalization."
+    },
+    {
+      "bid": "b1003",
+      "kind": "heading",
+      "page": 10,
+      "section": "A.2 Does Generational Evolution Enhance Transfer Robustness?",
+      "text": "A.2 Does Generational Evolution Enhance Transfer\nRobustness?"
+    },
+    {
+      "bid": "b1004",
+      "kind": "text",
+      "page": 10,
+      "section": "A.2 Does Generational Evolution Enhance Transfer Robustness?",
+      "text": "To determine whether generational advancements,\nencompassing model architecture, data scaling, and\ntraining methodologies, confer inherent improvements\nin robustness, we conducted a longitudinal\nevaluation of the Qwen-VL lineage: Qwen2-VL-7B (Wang\net al., 2024a), Qwen2.5-VL-7B, and Qwen3-VL-8B. As\nevidenced in Table 5, we observe a strict monotonic\nimprovement across all evaluated dimensions. Most\nnotably, Qwen3-VL-8B achieves state-of-the-art\nperformance with a substantial elevation in Original\naccuracy (77.5%), representing a significant leap\nfrom the 43.5% baseline established by its\npredecessor, Qwen2-VL. Beyond these aggregate gains,\na granular analysis reveals a fundamental dichotomy\nin how evolving models contend with distinct\nperturbation types. On one hand, sensitivity to\nsurface-level formatting appears to be largely\nresolved. While the Qwen2 architecture suffered a\nprecipitous 11.1% performance degradation when\nshifting context formats (dropping from 43.5% in\nOriginal to 32.4% in MC-Near), Qwen3-VL demonstrates\nremarkable resilience, narrowing this \"Context Gap\"\nto a negligible 2.3% (77.5% vs. 75.2%). This\ntrajectory suggests that recent architectural\noptimizations have effectively mitigated\nvulnerability to modal context variations."
+    },
+    {
+      "bid": "b1005",
+      "kind": "text",
+      "page": 10,
+      "section": "A.2 Does Generational Evolution Enhance Transfer Robustness?",
+      "text": "In stark contrast, the challenge of Knowledge Domain\n(KD) transfer has intensified. Although Qwen3-VL\nsecures a higher absolute baseline, it incurs a more\nsevere penalty when generalizing to distant\nknowledge domains (KD-Far), exhibiting an 18.0% drop\ncompared to the 15.1% decline observed in Qwen2.\nThis widening \"Knowledge Gap\" underscores that while\nscaling parameters and data enhances general\ncapabilities, it does not automatically bestow the\nreasoning flexibility necessary to bridge\nsignificant semantic domain shifts."
+    },
+    {
+      "bid": "b1006",
+      "kind": "heading",
+      "page": 10,
+      "section": "A.3 Extension to Planning Tasks",
+      "text": "A.3 Extension to Planning Tasks"
+    },
+    {
+      "bid": "b1007",
+      "kind": "text",
+      "page": 10,
+      "section": "A.3 Extension to Planning Tasks",
+      "text": "To further verify the generalization ability of\nReTRE, we implemented it on the Natural Plan (Zheng\net al., 2024). We selected 10 questions from each of\nthe Trip Planning, Meeting Planning, and Calendar\nScheduling categories to generate four variant\ndatasets. Additionally, we recruited two master’s\nstudents for human evaluation at a cost of $1.50 per\nquestion. The experimental results are shown in\nTable 6. The transfer robustness challenges observed\nin previous experiments also manifest in the\nplanning domain, with all models showing significant\ndegradation across transfer conditions."
+    },
+    {
+      "bid": "b1008",
+      "kind": "heading",
+      "page": 10,
+      "section": "A.4 Human Evaluation",
+      "text": "A.4 Human Evaluation"
+    },
+    {
+      "bid": "b1009",
+      "kind": "text",
+      "page": 10,
+      "section": "A.4 Human Evaluation",
+      "text": "To validate the quality of our generated transfer\nvariants, we conducted a human evaluation study. We\nsampled 50 questions from MATH500 (10 per difficulty\nlevel) and 50 from GPQA-Diamond (at least 10 per\nsubject type), evaluating all four transfer variants\n(KD-Near, KD-Far, MC-Near, MC-Far) for each\nquestion. For MATH500, we recruited two graduate\nstudents with a mathematics background; for GPQA, we\nrecruited two graduate students with backgrounds in\nnatural sciences and artificial intelligence. Each\nannotator was compensated at $1.50 per problem."
+    },
+    {
+      "bid": "b1010",
+      "kind": "text",
+      "page": 10,
+      "section": "A.4 Human Evaluation",
+      "text": "Annotators assessed each variant along the following\ndimensions: (1) Answer Correctness, whether the\nreference answer is correct; (2) Core Reasoning Step\nSimilarity, rated on a 0–2 scale, where higher\nscores indicate greater similarity; (3) Modality\nNecessity (MC only), whether solving the problem\nrequires integrating both modalities; (4) Image\nQuality (MC-Far only), rated on a 0–2 scale, where\nhigher scores indicate better clarity; (5) Transfer\nValidity (KD only), whether the transformation\nconstitutes a valid near/far transfer (MC transfer\nvalidity is self-evident from the modality change\nand thus not separately evaluated); and (6) Data\nLeakage, whether the question contains the answer or\nsolution."
+    },
+    {
+      "bid": "b1101",
+      "kind": "text",
+      "page": 11,
+      "section": "A.4 Human Evaluation",
+      "text": "Table 7 reports the results averaged across two\nannotators. Answer correctness ranges from 96% to\n100% across all conditions, with 0% data leakage,\nconfirming that generation errors affect at most 2%\nto 4% of problems. Modality necessity ranges from\n98% to 100% on both datasets, and image quality\nranges from 84% to 94%. Core reasoning step\nsimilarity is consistently high for MATH500, ranging\nfrom 95.4% to 99.5%. GPQA KD variants show lower\nsimilarity because the fictional-scenario wrapping\nintroduces extra steps alongside the core reasoning,\ndiluting the similarity score."
+    },
+    {
+      "bid": "b1201",
+      "kind": "table",
+      "page": 12,
+      "section": "A.1 Model size and transfer robustness",
+      "text": "Table 4. Model scale, Qwen3-VL-Instruct, pass@1.\nModel    |    Original    |    KD-Near    |    KD-Far    |    MC-Near    |    MC-Far\nQwen3-VL-2B-Instruct    |    62.7%    |    50.3%    |    45.4%    |    56.9%    |    52.3%\nQwen3-VL-4B-Instruct    |    71.6%    |    64.7%    |    59.5%    |    70.9%    |    69.9%\nQwen3-VL-8B-Instruct    |    77.5%    |    64.4%    |    59.5%    |    75.2%    |    68.6%\nQwen3-VL-235B-A22B-Instruct    |    89.9%    |    80.6%    |    72.5%    |    88.9%    |    86.6%",
+      "label": "Table 4"
+    },
+    {
+      "bid": "b1202",
+      "kind": "caption",
+      "page": 12,
+      "section": "A.1 Model size and transfer robustness",
+      "text": "Table 4: Impact of model scale on transfer\nrobustness.",
+      "label": "Table 4"
+    },
+    {
+      "bid": "b1203",
+      "kind": "table",
+      "page": 12,
+      "section": "A.2 Model generations and transfer robustness",
+      "text": "Table 5. Comparison across Qwen-VL generations, pass@1.\nModel    |    Original    |    KD-Near    |    KD-Far    |    MC-Near    |    MC-Far\nQwen2-VL-7B-Instruct    |    43.5%    |    26.5%    |    28.4%    |    32.4%    |    31.7%\nQwen2.5-VL-7B-Instruct    |    56.2%    |    48.0%    |    44.4%    |    55.6%    |    52.9%\nQwen3-VL-8B-Instruct    |    77.5%    |    64.4%    |    59.5%    |    75.2%    |    68.6%",
+      "label": "Table 5"
+    },
+    {
+      "bid": "b1204",
+      "kind": "caption",
+      "page": 12,
+      "section": "A.2 Model generations and transfer robustness",
+      "text": "Table 5: Longitudinal comparison of robustness\nacross Qwen-VL generations.",
+      "label": "Table 5"
+    },
+    {
+      "bid": "b1205",
+      "kind": "table",
+      "page": 12,
+      "section": "A.3 Extension to Planning Tasks",
+      "text": "Table 6. Natural Plan variants, accuracy.\nModel    |    Original    |    KD-Near    |    KD-Far    |    MC-Near    |    MC-Far\ngpt-5-mini    |    60.0%    |    53.3%    |    53.3%    |    53.3%    |    36.7%\no4-mini    |    56.7%    |    40.0%    |    36.7%    |    56.7%    |    30.0%\ngemini-2.5-flash-lite-thinking    |    53.3%    |    40.0%    |    40.0%    |    50.0%    |    26.7%\nclaude-haiku-4-5-20251001-thinking    |    33.3%    |    13.3%    |    23.3%    |    26.7%    |    20.0%\ngemini-2.5-flash-lite-nothinking    |    23.3%    |    26.7%    |    6.7%    |    30.0%    |    3.3%",
+      "label": "Table 6"
+    },
+    {
+      "bid": "b1206",
+      "kind": "caption",
+      "page": 12,
+      "section": "A.3 Extension to Planning Tasks",
+      "text": "Table 6: Model evaluation on Natural Plan transfer\nvariants.",
+      "label": "Table 6"
+    },
+    {
+      "bid": "b1207",
+      "kind": "table",
+      "page": 12,
+      "section": "A.4 Human Evaluation",
+      "text": "Table 7. Human evaluation of transfer variants.\nTransfer    |    Dataset    |    Ans. Acc.    |    Step Sim.    |    Leakage    |    Modal. Nec.    |    Img. Qual.    |    Trans. Val.\nMC-Near    |    MATH500    |    100%    |    99.5%    |    0%    |    99.0%    |    –    |    –\nMC-Far    |    MATH500    |    100%    |    99.0%    |    0%    |    100%    |    84.0%    |    –\nKD-Near    |    MATH500    |    96.0%    |    95.4%    |    0%    |    –    |    –    |    99.0%\nKD-Far    |    MATH500    |    98.0%    |    95.5%    |    0%    |    –    |    –    |    94.0%\nMC-Near    |    GPQA    |    100%    |    96.0%    |    0%    |    98.0%    |    –    |    –\nMC-Far    |    GPQA    |    100%    |    100%    |    0%    |    100%    |    94.0%    |    –\nKD-Near    |    GPQA    |    100%    |    53.0%    |    0%    |    –    |    –    |    100%\nKD-Far    |    GPQA    |    100%    |    54.0%    |    0%    |    –    |    –    |    100%",
+      "label": "Table 7"
+    },
+    {
+      "bid": "b1208",
+      "kind": "caption",
+      "page": 12,
+      "section": "A.4 Human Evaluation",
+      "text": "Table 7: Human evaluation results averaged across\ntwo annotators. For binary metrics (0/1), we report\nthe proportion scoring 1. For scaled metrics (0–2),\nwe report the proportion scoring ≥ 1. “–” = not\napplicable.",
+      "label": "Table 7"
+    }
+  ]
+}

@@ -1,0 +1,1212 @@
+{
+  "paper_id": "CHAOSBENCH_2024",
+  "title": "ChaosBench: A Multi-Channel, Physics-Based Benchmark for Subseasonal-to-Seasonal Climate Prediction",
+  "source": {
+    "url": "https://proceedings.neurips.cc/paper_files/paper/2024/file/4d3684dd7926754b48bc6cd99a840232-Paper-Datasets_and_Benchmarks_Track.pdf",
+    "doi": "10.52202/079017-1386",
+    "authors": [
+      "Juan Nathaniel",
+      "Yongquan Qu",
+      "Tung Nguyen",
+      "Sungduk Yu",
+      "Julius Busecke",
+      "Aditya Grover",
+      "Pierre Gentine"
+    ],
+    "year": 2024
+  },
+  "blocks": [
+    {
+      "bid": "b0101",
+      "page": 1,
+      "kind": "text",
+      "section": "Front matter",
+      "text": "ChaosBench: A Multi-Channel, Physics-Based Benchmark\nfor Subseasonal-to-Seasonal Climate Prediction"
+    },
+    {
+      "bid": "b0102",
+      "page": 1,
+      "kind": "text",
+      "section": "Front matter",
+      "text": "Juan Nathaniel1,*, Yongquan Qu1, Tung Nguyen2,\nSungduk Yu3,5, Julius Busecke1,4, Aditya Grover2,\nPierre Gentine1 1Columbia University, 2UCLA, 3UCI,\n4LDEO, 5 Intel Labs"
+    },
+    {
+      "bid": "b0103",
+      "page": 1,
+      "kind": "heading",
+      "section": "Abstract",
+      "text": "Abstract"
+    },
+    {
+      "bid": "b0104",
+      "page": 1,
+      "kind": "text",
+      "section": "Abstract",
+      "text": "Accurate prediction of climate in the\nsubseasonal-to-seasonal scale is crucial for\ndisaster preparedness and robust decision making\namidst climate change. Yet, forecasting beyond the\nweather timescale is challenging because it deals\nwith problems other than initial condition,\nincluding boundary interaction, butterfly effect,\nand our inherent lack of physical understanding. At\npresent, existing benchmarks tend to have shorter\nforecasting range of up-to 15 days, do not include a\nwide range of operational baselines, and lack\nphysics-based constraints for explainability. Thus,\nwe propose ChaosBench, a challenging benchmark to\nextend the predictability range of data-driven\nweather emulators to S2S timescale. First,\nChaosBench is comprised of variables beyond the\ntypical surface-atmospheric ERA5 to also include\nocean, ice, and land reanalysis products that span\nover 45 years to allow for full Earth system\nemulation that respects boundary conditions. We also\npropose physics-based, in addition to deterministic\nand probabilistic metrics, to ensure a\nphysically-consistent ensemble that accounts for\nbutterfly effect. Furthermore, we evaluate on a\ndiverse set of physics-based forecasts from four\nnational weather agencies as baselines to our\ndata-driven counterpart such as ViT/ClimaX,\nPanguWeather, GraphCast, and FourCastNetV2. Overall,\nwe find methods originally developed for\nweather-scale applications fail on S2S task: their\nperformance simply collapse to an unskilled\nclimatology. Nonetheless, we outline and demonstrate\nseveral strategies that can extend the\npredictability range of existing weather emulators,\nincluding the use of ensembles, robust control of\nerror propagation, and the use of physics-informed\nmodels. Our benchmark, datasets, and instructions\nare available at\nhttps://leap-stc.github.io/ChaosBench."
+    },
+    {
+      "bid": "b0105",
+      "page": 1,
+      "kind": "heading",
+      "section": "1 Introduction",
+      "text": "1 Introduction"
+    },
+    {
+      "bid": "b0106",
+      "page": 1,
+      "kind": "text",
+      "section": "1 Introduction",
+      "text": "Although critical for economic planning, disaster\npreparedness, and policy-making,\nsubseasonal-to-seasonal (S2S) prediction is lagging\nbehind the more established field of\nshort/medium-range weather, or long-range climate\npredictions. For instance, many natural hazards tend\nto manifest in the S2S scale, including the\nslow-onset of droughts that lead to wildfire [1, 2],\nheavy precipitations that lead to flooding [3], and\npersistent weather anomalies that lead to extremes\n[4]. So far, current approaches to weather and\nclimate prediction are heavily reliant on\nphysics-based models in the form of Numerical\nWeather Prediction (NWP). Many NWPs are based on the\ndiscretization of governing equations that describe\nthermodynamics, fluid flows, etc. However, these\nmodels are expensive to run especially in\nhigh-resolution setting. For example, there are\nmassive computational overheads to perform numerical\nintegration at fine spatiotemporal resolutions that\nare operationally useful [5]. Furthermore,"
+    },
+    {
+      "bid": "b0107",
+      "page": 1,
+      "kind": "text",
+      "section": "1 Introduction",
+      "text": "*Corresponding author: jn2808@columbia.edu"
+    },
+    {
+      "bid": "b0201",
+      "page": 2,
+      "kind": "other",
+      "section": "1 Introduction",
+      "text": "[Visual transcription; exact plotted values were not\ndigitized.] Diagram: observations enter the\ndata-driven model; physics-based and\ndeterministic/probabilistic constraints are shown.\nLabels include 124 variables, 45 years, 44-day lead\ntime.",
+      "label": "Figure 1 panels"
+    },
+    {
+      "bid": "b0202",
+      "page": 2,
+      "kind": "caption",
+      "section": "1 Introduction",
+      "text": "Figure 1: We propose ChaosBench, a large-scale,\nfully-coupled, physics-based benchmark for\nsubseasonal-to-seasonal (S2S) climate prediction. It\nis framed as a high-dimensional sequential\nregression task that consists of 45+ years,\nmulti-system observations for validating\nphysics-based and data-driven models, and training\nthe latter. Physics-based forecasts are generated\nfrom four national weather agencies with 44-day\nlead-time and serve as baselines to data-driven\nforecasts. Our benchmark is one of the first to\nincorporate physics-based metrics to ensure\nphysically-consistent and explainable models. The\nblurred image at ∆t = 44 represents a challenge of\nlong-term forecasting.",
+      "label": "Figure 1"
+    },
+    {
+      "bid": "b0203",
+      "page": 2,
+      "kind": "text",
+      "section": "1 Introduction",
+      "text": "their relative inaccessibility to non-experts is a\nmajor roadblock to the broader community. As a\nresult, there is a growing interest to apply\ndata-driven models to emulate NWPs, as they tend to\nhave faster inference speed, are less\nresource-hungry, and more accessible [6, 7, 8, 9,\n10, 11, 12]. Nevertheless, many data-driven\nbenchmarks have so far been focused on the short\n(1-5 days), medium (5-15 days), and long\n(years-decades) forecasting ranges. In this work, we\ninclude S2S as a more challenging task that requires\ndifferent emulation strategies: being in between two\nextremes, it is doubly sensitive to (1) initial\nconditions (IC) as in the case for\nshort/medium-range weather, and (2) boundary\nconditions (BC) as in the case for long-range\nclimate [13, 14, 15, 16]."
+    },
+    {
+      "bid": "b0204",
+      "page": 2,
+      "kind": "text",
+      "section": "1 Introduction",
+      "text": "We propose ChaosBench to bridge these gaps (Figure\n1). It is comprised of variables beyond the typical\nsurface-atmospheric ERA5 to also include ocean, ice,\nand land reanalysis products that span over 45 years\nto allow for full Earth system emulation that\nrespects boundary processes. We also provide 44-day\nahead physics-based control (deterministic) and\nperturbed (ensemble) forecasts from four national\nweather agencies over the last 8 years as baselines.\nIn addition, we introduce physics-based and\nincorporate probabilistic, in addition to\ndeterministic metrics, for a more\nphysically-consistent ensemble that accounts for\nbutterfly effect. As far as we know, ChaosBench is\none of the first to systematically evaluate several\nstate-of-the-art data-driven models including\nViT/ClimaX [17], PanguWeather [18], GraphCast [7],\nand FourCastNetV2 [9] on S2S predictability."
+    },
+    {
+      "bid": "b0205",
+      "page": 2,
+      "kind": "text",
+      "section": "1 Introduction",
+      "text": "In this work, we demonstrate that existing\nphysics-based and data-driven models are\nindistinguishable from unskilled climatology as the\nforecasting range approaches the S2S timescale. The\nhigh spectral divergence observed in many\nstate-of-the-art models suggests the lost of\npredictive accuracy of multi-scale structures. This\nleads to significant blurring and a tendency towards\nsmoother predictions. For one, such averaging is of\nlittle use when one attempts to identify extreme\nevents requiring high-fidelity forecasts on the S2S\nscale (e.g., regional droughts, hurricanes, etc).\nAlso, performing comparably worse than climatology\nrenders them operationally unusable. This highlights\nthe urgent need for a robust and unified data-driven\nS2S intercomparison project."
+    },
+    {
+      "bid": "b0206",
+      "page": 2,
+      "kind": "heading",
+      "section": "2 Related Work",
+      "text": "2 Related Work"
+    },
+    {
+      "bid": "b0207",
+      "page": 2,
+      "kind": "text",
+      "section": "2 Related Work",
+      "text": "In recent years, several benchmarks have been\nintroduced to push the field of data-driven weather\nand climate prediction [19, 20, 21, 22, 23, 24, 25,\n26, 27]. We analyze the limitations of existing\nworks, and propose how ChaosBench fills in these\ngaps (see Table 1, more justifications in Appendix\nC)."
+    },
+    {
+      "bid": "b0208",
+      "page": 2,
+      "kind": "text",
+      "section": "2 Related Work",
+      "text": "Gap in forecast lead-time. Many existing benchmarks\nare built for short/medium-range weather (up to 15\ndays) [22, 19, 20], and long-term climate (annual to\ndecadal scale) [26]. As discussed earlier, these\nproblems tend to be easier due to the lack of\ncombined sensitivities to IC and BC [13, 14]."
+    },
+    {
+      "bid": "b0209",
+      "page": 2,
+      "kind": "text",
+      "section": "2 Related Work",
+      "text": "Limited spatiotemporal extent. Many S2S benchmarks\ntend to focus on regional forecasts, such as the US\n[23, 24]. In addition, the temporal extent of\nobservation with common interval is more varied,"
+    },
+    {
+      "bid": "b0301",
+      "page": 3,
+      "kind": "caption",
+      "section": "2 Related Work",
+      "text": "Table 1: Comparison with other benchmark datasets:\nChaosBench (ours) is evaluated on the largest set of\nglobal variables, benchmarked against large number\nof operational NWPs (four national agencies in the\nUS, Europe, UK, and Asia), and incorporates both\nphysics-based and probabilistic metrics for a more\nphysically-consistent S2S ensemble forecast.",
+      "label": "Table 1"
+    },
+    {
+      "bid": "b0302",
+      "page": 3,
+      "kind": "table",
+      "section": "2 Related Work",
+      "text": "Dataset    |    Inputs    |    Targets    |    Lead (days)    |    Physics metrics    |    Probabilistic metrics    |    Spatial extent\nWeatherBench [22]    |    110    |    110    |    15    |    ✓    |    ✓    |    global\nSubseasonalRodeo [23]    |    <30    |    2    |    44    |    ✗    |    ✗    |    western US\nSubseasonalClimateUSA [24]    |    <30    |    2    |    44    |    ✗    |    ✓    |    contiguous US\nCliMetLab [25]    |    <30    |    2    |    44    |    ✗    |    ✓    |    global\nChaosBench (ours)    |    124    |    124    |    44    |    ✓    |    ✓    |    global",
+      "label": "Table 1"
+    },
+    {
+      "bid": "b0303",
+      "page": 3,
+      "kind": "text",
+      "section": "2 Related Work",
+      "text": "with some less than 20 years [19, 25]. ChaosBench\nhas the most extensive overlapping temporal coverage\nyet, extending to 45+ years of inputs covering\nmultiple reanalysis products beyond ERA5."
+    },
+    {
+      "bid": "b0304",
+      "page": 3,
+      "kind": "text",
+      "section": "2 Related Work",
+      "text": "Limited diversity of baseline models. Having a large\nset of physics-based forecasts as baselines is key\nto reducing bias and diversifying the target\ngoal-posts. Previous benchmarks are mostly focused\non increasing the number of data-driven models for\nbaselines [22, 23]. In contrast, ChaosBench also\nplaces weights on expanding the diversity of\nphysics-based models, including those operated by\nleading national weather agencies in the US, Europe,\nUK, and Asia."
+    },
+    {
+      "bid": "b0305",
+      "page": 3,
+      "kind": "text",
+      "section": "2 Related Work",
+      "text": "Lack of physics-based constraints. So far, limited\nnumber of benchmarks have explicitly incorpo-rated\nphysical principles to improve or constrain\nforecasts. ChaosBench introduces physics-based\nmetrics that can be used for comparison (scalar) and\nintegrated into ML pipeline (differentiable)."
+    },
+    {
+      "bid": "b0306",
+      "page": 3,
+      "kind": "heading",
+      "section": "3 ChaosBench",
+      "text": "3 ChaosBench"
+    },
+    {
+      "bid": "b0307",
+      "page": 3,
+      "kind": "heading",
+      "section": "3.1 Observations",
+      "text": "3.1 Observations"
+    },
+    {
+      "bid": "b0308",
+      "page": 3,
+      "kind": "text",
+      "section": "3.1 Observations",
+      "text": "We discuss the components of ChaosBench, including\nthe global reanalysis products of surface-atmosphere\n(ERA5), sea-ice (ORAS5), and terrestrial (LRA5), as\nwell as simulations from physics-based models. The\nspatiotemporal resolutions of the former are matched\nwith the latter’s daily forecasts at 1.5◦ to allow\nfor consistent evaluation and integration e.g.,\nhybrid physics-based emulator. However, we provide a\none-liner script to process higher e.g., 0.25◦\nresolution input in Section B.4."
+    },
+    {
+      "bid": "b0309",
+      "page": 3,
+      "kind": "text",
+      "section": "3.1 Observations",
+      "text": "ERA5 Reanalysis provides a comprehensive record of\nthe global atmosphere combining physics and\nobservations for correction [28]. We processed their\nhourly data from 1979 to present and selected\nmeasurements at the 00UTC step. The variables\ninclude temperature (t), spe-cific humidity (q),\ngeopotential height (z), and 3D wind speed (u, v, w)\nat 10 pressure levels: 1000, 925, 850, 700, 500,\n300, 200, 100, 50, 10 hpa, totalling 60 variables\n(full list in D.1.1)."
+    },
+    {
+      "bid": "b0310",
+      "page": 3,
+      "kind": "text",
+      "section": "3.1 Observations",
+      "text": "ORAS5 or the Ocean Reanalysis System 5 provides an\nextensive record of sea-ice variables that\nincorporate multiple depth levels [29]. Since the\npublic data is available on a monthly basis, we\nreplicate them for daily compatibility with temporal\nextent from 1979 to present, for a total of 21\nvariables, including sst and ssh (full list in\nD.1.2)."
+    },
+    {
+      "bid": "b0311",
+      "page": 3,
+      "kind": "text",
+      "section": "3.1 Observations",
+      "text": "LRA5 or ERA5-Land Reanalysis provides a detailed\nrecord of variables governing global terrestrial\nprocesses with specific corrections tailored for\nland surface applications such as flood forecasting\n[30] or carbon fluxes [21, 31]. We processed hourly\ndata from 1979 to present and selected measurements\nat the 00UTC step, for a total of 43 variables,\nincluding t2m, u10, v10, and tp (full list in\nD.1.3)."
+    },
+    {
+      "bid": "b0312",
+      "page": 3,
+      "kind": "heading",
+      "section": "3.2 Simulations",
+      "text": "3.2 Simulations"
+    },
+    {
+      "bid": "b0313",
+      "page": 3,
+      "kind": "text",
+      "section": "3.2 Simulations",
+      "text": "We briefly describe the forecast generation process\nfrom physics-based models (Figure 2), including\ndetails on forecast frequency and the number of\nensemble members. More details are provided in"
+    },
+    {
+      "bid": "b0401",
+      "page": 4,
+      "kind": "other",
+      "section": "3.2 Simulations",
+      "text": "[Visual transcription; exact plotted values were not\ndigitized.] Two panels: normalized 700-hPa humidity\nand its residual at days 1 and 44 with ClimaX; power\nspectrum versus wavenumber and forecast lead time.",
+      "label": "Figure 3 panels"
+    },
+    {
+      "bid": "b0402",
+      "page": 4,
+      "kind": "text",
+      "section": "3.2 Simulations",
+      "text": "1 1"
+    },
+    {
+      "bid": "b0403",
+      "page": 4,
+      "kind": "text",
+      "section": "3.2 Simulations",
+      "text": "(a) Normalized humidity@700-hpa label, forecast, and\nresid ual at the first (t = 1) and final (t = 44)\nstep with ClimaX"
+    },
+    {
+      "bid": "b0404",
+      "page": 4,
+      "kind": "text",
+      "section": "3.2 Simulations",
+      "text": "(b) Power spectrum S(k) vs. wavenumber k plot as a\nfunction of prediction step of nor-malized\nhumidity@700-hpa with ClimaX"
+    },
+    {
+      "bid": "b0405",
+      "page": 4,
+      "kind": "caption",
+      "section": "3.2 Simulations",
+      "text": "Figure 3: Motivating problem: as we perform longer\nrollouts, the (a) residual error becomes larger and\nprediction becomes blurry. This behavior is captured\nin the Fourier frequency domain where the (b) power\nspectra S(k) at low wavenumber k (i.e., low\nfrequency signal) remains consistent at long\nrollouts, but not for higher k (i.e., high frequency\nsignal). This phenomenon explains why long-term\nforecasts excel at capturing large-scale pattern but\nnot fine-grained details i.e., smooth.",
+      "label": "Figure 3"
+    },
+    {
+      "bid": "b0406",
+      "page": 4,
+      "kind": "text",
+      "section": "3.2 Simulations",
+      "text": "Appendix D.2. The list of available variables for\nphysics-based forecast are similar to ERA5 but\nmissing {q10,q50,q100} and w ∈/ {w500} for a total\nof 48 variables. In all, we process control\n(deterministic) and perturbed (ensemble) forecasts\nfrom 2016 to present [32]."
+    },
+    {
+      "bid": "b0407",
+      "page": 4,
+      "kind": "text",
+      "section": "3.2 Simulations",
+      "text": "UKMO. The UK Meteorological Office uses the Global\nSeasonal Forecast System Version 6 (GloSea6) model\n[33] to generate daily 3+1 ensem-ble/control\nforecasts for 60-day lead time."
+    },
+    {
+      "bid": "b0408",
+      "page": 4,
+      "kind": "text",
+      "section": "3.2 Simulations",
+      "text": "NCEP. The National Centers for Environmental\nPre-diction uses the Climate Forecast System 2\n(CFSv2) model [34] to generate daily 15+1\nensemble/control forecast for 45-day lead time."
+    },
+    {
+      "bid": "b0409",
+      "page": 4,
+      "kind": "text",
+      "section": "3.2 Simulations",
+      "text": "CMA. The China Meteorological Administration uses\nthe Beijing Climate Center (BCC) fully-coupled\nBCC-CSM2-HR model [35] to generate 3+1\nensem-ble/control forecasts at 3-day interval for\n60-day lead time."
+    },
+    {
+      "bid": "b0410",
+      "page": 4,
+      "kind": "text",
+      "section": "3.2 Simulations",
+      "text": "ECMWF. The European Centre for Medium-Range Weather\nForecasts uses the operational Integrated\nForecasting System (IFS) that includes advanced data\nassimilation strategies and global numerical model\nof the Earth system [36]. In particular, we use the\nCY41R1 version of the IFS to generate 50+1\nensem-ble/control forecasts twice weekly for 46-day\nlead time."
+    },
+    {
+      "bid": "b0411",
+      "page": 4,
+      "kind": "other",
+      "section": "3.2 Simulations",
+      "text": "[Visual transcription; exact plotted values were not\ndigitized.] Diagram: atmosphere, cryosphere, ocean\nand terrestrial variables are coupled. Forecast\ngeneration includes initialization, data\nassimilation and numerical dynamics.",
+      "label": "Figure 2 panels"
+    },
+    {
+      "bid": "b0412",
+      "page": 4,
+      "kind": "caption",
+      "section": "3.2 Simulations",
+      "text": "Figure 2: Physics-based simulations that cou-ple\ndifferent parts of the Earth system along with their\noperational choices such as data assimilation. The\nbrackets are the number of variables provided in\nChaosBench.",
+      "label": "Figure 2"
+    },
+    {
+      "bid": "b0413",
+      "page": 4,
+      "kind": "heading",
+      "section": "3.3 Auxiliary",
+      "text": "3.3 Auxiliary"
+    },
+    {
+      "bid": "b0414",
+      "page": 4,
+      "kind": "text",
+      "section": "3.3 Auxiliary",
+      "text": "In addition to baseline forecasts from physics-based\nand data-driven models, we provide additional\naux-iliary data and baselines. This includes\nclimatology, the long-term weather-state statistics,\nand persistence, which uses initial observation for\nsubsequent rollouts."
+    },
+    {
+      "bid": "b0501",
+      "page": 5,
+      "kind": "heading",
+      "section": "4 Benchmark Metrics",
+      "text": "4 Benchmark Metrics"
+    },
+    {
+      "bid": "b0502",
+      "page": 5,
+      "kind": "text",
+      "section": "4 Benchmark Metrics",
+      "text": "We provide an assortment of metrics, which we divide\ninto deterministic, probabilistic, and several\nproposed physics-based criteria, for increased\nexplainability. For each metric, unless otherwise\nnoted, we apply a weighting scheme at each latitude\nθ as defined by Equation 1. i"
+    },
+    {
+      "bid": "b0503",
+      "page": 5,
+      "kind": "other",
+      "section": "4 Benchmark Metrics",
+      "text": "w(theta_i) = cos(theta_i) / (sum_a cos(theta_a) /\n|theta|)",
+      "label": "Equation 1"
+    },
+    {
+      "bid": "b0504",
+      "page": 5,
+      "kind": "text",
+      "section": "4 Benchmark Metrics",
+      "text": "where θ is the set of all latitudes in our data, and\n|θ| is its cardinality. We denote the input at time\nt as X ∈ Rh×w×p, where h, w, p represent the height\n(i.e., latitude), width (i.e., longitude), and t\nparameter (e.g., temperature) with its associated\nvertical level (e.g., 1000-hpa or surface). In\naddition, we denote {Y , Yˆ } ∈ Rh×w×p as the\nground-truth label and prediction respectively.\nFinally, we t t denote each element of latitude and\nlongitude as θ ∈ θ and γ ∈ γ. i j"
+    },
+    {
+      "bid": "b0505",
+      "page": 5,
+      "kind": "heading",
+      "section": "4.1 Deterministic Metrics",
+      "text": "4.1 Deterministic Metrics"
+    },
+    {
+      "bid": "b0506",
+      "page": 5,
+      "kind": "text",
+      "section": "4.1 Deterministic Metrics",
+      "text": "We provide popular deterministic metrics in the\nmachine learning and climate science literature\nalike, including RMSE, Bias, ACC, and MS-SSIM."
+    },
+    {
+      "bid": "b0507",
+      "page": 5,
+      "kind": "text",
+      "section": "4.1 Deterministic Metrics",
+      "text": "Root Mean Squared Error (RMSE) is useful to penalize\noutliers, which are especially critical for weather\nand climate applications such as extreme event\nprediction (Equation S1)."
+    },
+    {
+      "bid": "b0508",
+      "page": 5,
+      "kind": "text",
+      "section": "4.1 Deterministic Metrics",
+      "text": "Bias assists us to identify misspecification and\nsystematic errors present in the model (Equation\nS2)."
+    },
+    {
+      "bid": "b0509",
+      "page": 5,
+      "kind": "text",
+      "section": "4.1 Deterministic Metrics",
+      "text": "Anomaly Correlation Coefficient (ACC) measures the\ncorrelation between predicted and observed\nanomalies. This metric is especially useful in\nweather and climate applications, where deviations\nfrom the norm (e.g., temperature anomalies) often\nreveal interesting insights (Equation S3)."
+    },
+    {
+      "bid": "b0510",
+      "page": 5,
+      "kind": "text",
+      "section": "4.1 Deterministic Metrics",
+      "text": "Multi-Scale Structural Similarity (MS-SSIM) [37]\ncompares structural similarity between forecast and\nground-truth label across scales (refer to Appendix\nF.1.4 for more details). This is especially useful\nin weather systems because they occur at multiple\nscales, from large systems like cyclones, to smaller\nfeatures like localized rain thunderstorms."
+    },
+    {
+      "bid": "b0511",
+      "page": 5,
+      "kind": "heading",
+      "section": "4.2 Physics Metrics",
+      "text": "4.2 Physics Metrics"
+    },
+    {
+      "bid": "b0512",
+      "page": 5,
+      "kind": "text",
+      "section": "4.2 Physics Metrics",
+      "text": "As illustrated in Figure 3, we find that in general,\ndata-driven forecasts tend to become blurry (Figure\n3a) due to power divergence in the spectral domain\n(Figure 3b + S10). This motivates us to propose two\nphysics-based metrics that measure the deviation or\ndifference between the power spectra of prediction\nSˆ(k) and target S(k), where k ∈ K, and K is the set\nof all scalar wavenumbers from 2D Fourier transform.\nFocusing on high-frequency components, we introduce\nK = {k ∈ K | k ≥ Q(q)}, where Q is the quantile\nfunction of K and q ∈ [0, 1]. We set q = 0 q or q =\n0.9 for training and evaluation respectively. We\ndenote S = {S(k) | k ∈ K } as the q q corresponding\npower spectra on K , and we normalize the\ndistribution to S′(k) such that it sums up q to 1.\nSimilarly we use Sˆ′(k) to denote the normalized\npower for predictions."
+    },
+    {
+      "bid": "b0513",
+      "page": 5,
+      "kind": "text",
+      "section": "4.2 Physics Metrics",
+      "text": "Spectral Divergence (SpecDiv) follows principles\nfrom Kullback–Leibler (KL) divergence [38] where we\ncompute the expectation of the log ratio between\ntarget S′(k) and prediction Sˆ′(k) spectra, and is\ndefined in Equation 2 (see Listing S1 for PYTORCH\npsuedocode)."
+    },
+    {
+      "bid": "b0514",
+      "page": 5,
+      "kind": "other",
+      "section": "4.2 Physics Metrics",
+      "text": "SpecDiv = sum_k S'(k) * log(S'(k) / predicted_S'(k))",
+      "label": "Equation 2"
+    },
+    {
+      "bid": "b0515",
+      "page": 5,
+      "kind": "text",
+      "section": "4.2 Physics Metrics",
+      "text": "Spectral Residual (SpecRes) follows principles from\nRMSE and adapted from [39] where we compute the root\nof the expected squared residual, and is defined in\nEquation 3 (see Listing S2 for PYTORCH psuedocode)."
+    },
+    {
+      "bid": "b0516",
+      "page": 5,
+      "kind": "other",
+      "section": "4.2 Physics Metrics",
+      "text": "SpecRes = sqrt(E_k[(predicted_S'(k) - S'(k))^2])",
+      "label": "Equation 3"
+    },
+    {
+      "bid": "b0601",
+      "page": 6,
+      "kind": "other",
+      "section": "4.2 Physics Metrics",
+      "text": "[Visual transcription; exact plotted values were not\ndigitized.] Nine panels plot RMSE, ACC and MS-SSIM\nagainst days ahead for t-850, z-500 and q-700.\nLines: climatology, ECMWF, CMA, UKMO and NCEP. At\nlong leads, the models' RMSE curves lie above the\nclimatology line and the MS-SSIM curves below it.\nACC approaches zero.",
+      "label": "Figure 4 panels"
+    },
+    {
+      "bid": "b0602",
+      "page": 6,
+      "kind": "caption",
+      "section": "4.2 Physics Metrics",
+      "text": "Figure 4: Evaluation results between baseline\nclimatology (black line) and physics-based\ncon-trol/deterministic forecasts. At longer\nforecasting horizon, most physics-based\ncontrol/deterministic forecasts perform worse than\nclimatology.",
+      "label": "Figure 4"
+    },
+    {
+      "bid": "b0603",
+      "page": 6,
+      "kind": "text",
+      "section": "4.2 Physics Metrics",
+      "text": "The expectations are calculated over K . For both\nphysics-based metrics, the value will be zero if q\nthe power spectra of the forecast is identical to\nthe target, but will increase as discrepancy\nemerges. Essentially, both metrics measure how well\nthe forecasts preserve signals across the frequency\nspectrum."
+    },
+    {
+      "bid": "b0604",
+      "page": 6,
+      "kind": "heading",
+      "section": "4.3 Probabilistic Metrics",
+      "text": "4.3 Probabilistic Metrics"
+    },
+    {
+      "bid": "b0605",
+      "page": 6,
+      "kind": "text",
+      "section": "4.3 Probabilistic Metrics",
+      "text": "In addition to the probabilistic version of RMSE,\nBias, ACC, MS-SSIM, SpecDiv, and SpecRes where we\ntake their expectation with respect to the ensemble\nmembers (Equations S14-S19), we also use several\nprobabilistic metrics to evaluate ensemble forecasts\ncritical for long-range S2S prediction."
+    },
+    {
+      "bid": "b0606",
+      "page": 6,
+      "kind": "text",
+      "section": "4.3 Probabilistic Metrics",
+      "text": "Continuous Ranked Probability Score (CRPS) evaluates\nthe accuracy of the ensemble distribution against\nthe target. Low CRPS values require forecasts to be\nreliable, where the predicted uncertainty aligns\nwith the actual uncertainty, and a smaller\nuncertainty is preferable (Equation S20)."
+    },
+    {
+      "bid": "b0701",
+      "page": 7,
+      "kind": "other",
+      "section": "4.3 Probabilistic Metrics",
+      "text": "[Visual transcription; exact plotted values were not\ndigitized.] Nine panels plot RMSE, ACC and MS-SSIM\nagainst days ahead for t-850, z-500 and q-700.\nLines: climatology, PanguWeather, GraphCast and\nFourCastNetV2 where available.",
+      "label": "Figure 5 panels"
+    },
+    {
+      "bid": "b0702",
+      "page": 7,
+      "kind": "caption",
+      "section": "4.3 Probabilistic Metrics",
+      "text": "Figure 5: Evaluation results between baseline\nclimatology (black line) and data-driven models\ninclud-ing PanguWeather (PW), GraphCast (GC), and\nFourCastNetV2 (FCN2). We find that deterministic ML\nmodels perform worse than climatology on S2S\ntimescale. Note: FCN2 lacks q-700.",
+      "label": "Figure 5"
+    },
+    {
+      "bid": "b0703",
+      "page": 7,
+      "kind": "text",
+      "section": "4.3 Probabilistic Metrics",
+      "text": "Continuous Ranked Probability Skill Score (CRPSS)\nevaluates the skill of probabilistic forecast\nrelative to climatology variability; CRPSS > 0\nsuggests skillfulness and vice versa (Equation S21)."
+    },
+    {
+      "bid": "b0704",
+      "page": 7,
+      "kind": "text",
+      "section": "4.3 Probabilistic Metrics",
+      "text": "Spread quantifies the uncertainty in ensemble\nforecasts by measuring the variability among\nensemble members, which helps to understand the\nrange of possible outcomes and confidence (Equation\nS22)."
+    },
+    {
+      "bid": "b0705",
+      "page": 7,
+      "kind": "text",
+      "section": "4.3 Probabilistic Metrics",
+      "text": "Spread/Skill Ratio balances the ensemble spread with\nthe forecast skill (e.g., RMSE); ideally, a\nwell-calibrated ensemble should have a spread that\nmatches the forecast skill (Equation S23)."
+    },
+    {
+      "bid": "b0706",
+      "page": 7,
+      "kind": "heading",
+      "section": "5 Benchmark Results",
+      "text": "5 Benchmark Results"
+    },
+    {
+      "bid": "b0707",
+      "page": 7,
+      "kind": "text",
+      "section": "5 Benchmark Results",
+      "text": "Throughout this section, we report headline results\non Xˆ ∈ {t-850, z-500, q-700}, following\nWeather-bench v2 [40]. The full benchmark scores are\navailable at https://leap-stc.github.io/ChaosBench.\nWe primarily use four state-of-the-art models for\ncomparison including ViT/ClimaX [17], PanguWeather\n[18], GraphCast, and FourCastNetV2 [9] [7]. However,\nwhenever ablation is performed, we use popular\nbaselines including Lagged Autoencoder [41], ResNet\n[42], UNet [22], and FNO [43] trained"
+    },
+    {
+      "bid": "b0801",
+      "page": 8,
+      "kind": "other",
+      "section": "5 Benchmark Results",
+      "text": "[Visual transcription; exact plotted values were not\ndigitized.] Bar plots compare time-averaged SpecDiv\nfor t-850, z-500 and q-700. Most data-driven bars\nexceed the ECMWF, CMA and UKMO bars. NCEP is higher\nfor t-850 and z-500, but lower than the data-driven\nmodels for q-700. FourCastNetV2 has no q-700 bar.",
+      "label": "Figure 6 panels"
+    },
+    {
+      "bid": "b0802",
+      "page": 8,
+      "kind": "caption",
+      "section": "5 Benchmark Results",
+      "text": "Figure 6: Spectral divergence between (a)\nphysics-based, and (b) data-driven models. Overall,\nwe observe that the latter perform worse than their\nphysics-based counterpart (barring NCEP) on\ntime-averaged spectral divergence. Note: FCN2 lacks\nq-700.",
+      "label": "Figure 6"
+    },
+    {
+      "bid": "b0803",
+      "page": 8,
+      "kind": "text",
+      "section": "5 Benchmark Results",
+      "text": "on 1979-2015 data and validated on 2016-2021 data.\nAll evaluations presented here are done on the\nheld-out 2022 data. The full implementation details\nare discussed in Appendix E."
+    },
+    {
+      "bid": "b0804",
+      "page": 8,
+      "kind": "caption",
+      "section": "5 Benchmark Results",
+      "text": "Table 2: Performance metrics for SoTAs with\ndifferent training strategies, at ∆t = 44",
+      "label": "Table 2"
+    },
+    {
+      "bid": "b0805",
+      "page": 8,
+      "kind": "table",
+      "section": "5 Benchmark Results",
+      "text": "Forecast lead time: 44 days. PanguWeather, GraphCast and FourCastNetV2 are autoregressive; ViT/ClimaX is direct.\nMetric    |    Variable (unit)    |    Climatology    |    PanguWeather    |    GraphCast    |    FourCastNetV2    |    ViT/ClimaX\nRMSE (lower better)    |    t-850 (K)    |    3.39    |    5.85    |    5.87    |    5.11    |    3.56\nRMSE (lower better)    |    z-500 (gpm)    |    81.0    |    120.9    |    136.0    |    112.4    |    83.1\nRMSE (lower better)    |    q-700 (×10−3)    |    1.62    |    2.35    |    2.28    |    -    |    1.66\nMS-SSIM (higher better)    |    t-850    |    0.85    |    0.70    |    0.70    |    0.74    |    0.83\nMS-SSIM (higher better)    |    z-500    |    0.82    |    0.68    |    0.66    |    0.72    |    0.81\nMS-SSIM (higher better)    |    q-700    |    0.62    |    0.43    |    0.45    |    -    |    0.59\nSpecDiv (lower better)    |    t-850    |    0.01    |    0.25    |    0.05    |    0.28    |    0.20\nSpecDiv (lower better)    |    z-500    |    0.01    |    0.33    |    0.03    |    0.11    |    0.13\nSpecDiv (lower better)    |    q-700    |    0.03    |    0.23    |    0.27    |    -    |    0.28",
+      "label": "Table 2"
+    },
+    {
+      "bid": "b0806",
+      "page": 8,
+      "kind": "text",
+      "section": "5 Benchmark Results",
+      "text": "Collapse in Predictive Skill. As shown in Figure 4\n(+ S2), control forecasts from various operational\ncenters perform worse than climatology at the S2S\nscale beyond 15 days. A similar phenomenon of skill\ncollapse is evident in data-driven models, as\ndepicted in Figure 5 (+ S3). Unlike their\nphysics-based counterparts, these forecasts exhibit\nsignificantly higher spectral divergence as\nevidenced in Figure 6, indicating low predictive\nskill for multi-scale structures over long rollouts.\nThis leads to the blurring artifacts previously\ndiscussed. The pervasive lack of predictive skill\nunderscores the notoriously difficult challenge of\nS2S forecasting and highlights huge potential for\nimprovement."
+    },
+    {
+      "bid": "b0901",
+      "page": 9,
+      "kind": "other",
+      "section": "5 Benchmark Results",
+      "text": "[Visual transcription; exact plotted values were not\ndigitized.] The upper panels plot\nensemble/deterministic RMSE; most curves decrease in\nthe early lead times and then level off below 1. The\nlower panels plot ensemble/deterministic MS-SSIM.\nPanels cover t-850, z-500 and q-700 for four weather\ncenters.",
+      "label": "Figure 7 panels"
+    },
+    {
+      "bid": "b0902",
+      "page": 9,
+      "kind": "caption",
+      "section": "5 Benchmark Results",
+      "text": "Figure 7: Metrics ratio e.g., RMSE /RMSE between\nensemble and deterministic forecasts, where ens det\nthe former improves the latter by accounting for IC\nuncertainty that can lead to trajectory divergences.\nNote: n represents the number of ensemble members.",
+      "label": "Figure 7"
+    },
+    {
+      "bid": "b0903",
+      "page": 9,
+      "kind": "text",
+      "section": "5 Benchmark Results",
+      "text": "Ensemble Forecasts Account for IC Uncertainty.\nDespite the underperformance of deterministic\nmodels, many studies have highlighted the potential\nof ensemble forecasts to account for trajectory\ndivergences caused by IC uncertainties [44, 45, 46],\nalso known as the butterfly effect [15]. Figure S4\nshows that the performance of ensembles across\nphysics-based models improves relative to their\ndeterministic counterparts. For instance, when we\ntake the metrics ratio between ensemble and\ndeterministic forecasts as in Figure 7 (+ S5), the\nratio of RMSE decreases with lead time, while the\nratio of MS-SSIM improves over time with little\nsignificant changes in SpecDiv. The extent of\nimprovement also appears to be affected by the\nnumber of ensemble members i.e., higher ensemble\nsize n appears to improve skillfulness. We also note\nsimilar insights from data-driven ensembling\nstrategy as discussed in Section G.3. This\nhighlights the importance of building a\nwell-dispersed ensemble that accounts for long-range\ndivergences for improved S2S predictability."
+    },
+    {
+      "bid": "b0904",
+      "page": 9,
+      "kind": "text",
+      "section": "5 Benchmark Results",
+      "text": "Minimizing Error Propagation Promotes Stability.\nDifferent training and inference strategies have\nbeen proposed to improve the accuracy and stability\nof data-driven weather emulators. Chief among these\nare the autoregressive and direct approaches [47].\nThe former iteratively cycles through small interval\nto reach the target lead-time i.e., ∆t = N δt where\nN ∈ Z+ is the number of such compositions, while the\nlatter directly outputs ∆t. As summarized in Table\n2, we find models trained directly (e.g.,\nViT/ClimaX) have better performance than those used\nautoregressively (e.g., PW, GC, FCN2). This suggests\nthat error propagation is a significant source of\nerror, and controlling for stability is key to\nextend the predictability range of weather\nemulators. Once stability is achieved, the remaining\nsources of errors including uncertainties in\nobservation and/or modeling framework can be\nimproved through more data, better model, or both\nthrough data assimilation for instance [48]."
+    },
+    {
+      "bid": "b0905",
+      "page": 9,
+      "kind": "text",
+      "section": "5 Benchmark Results",
+      "text": "Physical Constraints Yield Improved Performance. We\nfind models that explicitly incorporate physical\nknowledge (e.g., learning spectral signals beyond\npixel information) have better performance across\nmetrics, such as FNO, as summarized in Table S8\ngiven identical parameter budget of 106. This\nphenomena is unsurprising and has been repeatedly\ndemonstrated in many real-world applications of\nphysics-informed deep learning, for instance."
+    },
+    {
+      "bid": "b1001",
+      "page": 10,
+      "kind": "other",
+      "section": "5 Benchmark Results",
+      "text": "[Visual transcription; exact plotted values were not\ndigitized.] CRPSS versus days ahead for ECMWF, CMA,\nUKMO and NCEP for t-850, z-500 and q-700. The ECMWF\nscores move from positive at short leads toward\nsmall values around zero at longer leads. The other\nensembles generally have more negative scores at\nlonger leads.",
+      "label": "Figure 8 panels"
+    },
+    {
+      "bid": "b1002",
+      "page": 10,
+      "kind": "caption",
+      "section": "5 Benchmark Results",
+      "text": "Figure 8: Probabilistic evaluation on ensemble\nforecasts indicating current skill limits of 15-20\ndays; CRPSS > 0 suggests skills better than\nclimatology variability. Note: n represents the\nnumber of ensemble members.",
+      "label": "Figure 8"
+    },
+    {
+      "bid": "b1003",
+      "page": 10,
+      "kind": "text",
+      "section": "5 Benchmark Results",
+      "text": "Current Limits of S2S Predictability. Given our best\nmodels, we evaluate the extent of predictability in\norder to base our next steps. As illustrated in\nFigure 8 (+ S6), we find that ECMWF high-resolution\nensemble, dubbed as the gold standard, still has the\nbest performance in terms of CRPSS (vs ERA5\nclimatology), with a predictability range of around\n15-20 days ahead before its skill collapses to\nclimatology (i.e., CRPSS → 0). However, the\nresurgence of data-driven models are rapidly\ntransforming the field as they are able to\nefficiently distil knowledge and automatically\ndiscover emergent patterns from large-scale,\nhigh-dimensional dataset, instead of first reducing\nthem to physical functions with limited set of\nvariables requiring constant calibration as is\ntraditionally done in NWPs. The challenge,\ntherefore, is to extend the predictability range of\nweather system as a representation of large-scale\nchaos, and we welcome the machine learning\ncommunities to take part in this open effort."
+    },
+    {
+      "bid": "b1004",
+      "page": 10,
+      "kind": "heading",
+      "section": "6 Conclusion",
+      "text": "6 Conclusion"
+    },
+    {
+      "bid": "b1005",
+      "page": 10,
+      "kind": "text",
+      "section": "6 Conclusion",
+      "text": "We present ChaosBench, a challenging benchmark to\nextend the predictability range of weather emulators\ninto the S2S timescale where many processes with\nsignificant socioeconomic repercussions tend to\noccur, including extreme events. In addition to\nproviding diverse datasets beyond ERA5 for a full\nEarth system emulation, we also perform extensive\nbenchmarking on state-of-the-art data-driven and\nphysics-based models alike. Through various\nablation, we systematically find that skillfulness\ncan be extended by ensemble forecasting, controlling\nfor exponential error growth, and incorporating\nphysical knowledge in our modeling approaches."
+    },
+    {
+      "bid": "b1006",
+      "page": 10,
+      "kind": "text",
+      "section": "6 Conclusion",
+      "text": "Future Work. Our input datasets have relatively\ncoarse spatiotemporal resolution to match that of\nphysics-based S2S forecasts. Nevertheless, we make\nthe data processing pipeline open-source, allowing\nusers to easily process inputs of the desired\nresolution (see Section B.4 for more details). We\nare planning for a multi-source reanalysis products\n(e.g., MERRA-2 [49]), leveraging diverse dataset\nstrengths, such as the assimilation of different set\nof observations. As always, we welcome any\ncontribution from the open-source community to solve\nthis important yet understudied problem. And any\ncomments, feedback, and/or future feature requests\ncan be directed to the corresponding author or\nthrough the Github issue tracker at\nhttps://github.com/leap-stc/ChaosBench."
+    },
+    {
+      "bid": "b1007",
+      "page": 10,
+      "kind": "heading",
+      "section": "Acknowledgments and Disclosure of Funding",
+      "text": "Acknowledgments and Disclosure of Funding"
+    },
+    {
+      "bid": "b1008",
+      "page": 10,
+      "kind": "text",
+      "section": "Acknowledgments and Disclosure of Funding",
+      "text": "We would like to thank Matthew Wilson, Tom\nAndersson, and Dale Durran for the insightful\ndiscussion during the earlier version of the\nmanuscript. The authors also acknowledge funding,\ncomputing, and storage resources from the NSF\nScience and Technology Center (STC) Learning the\nEarth with Artificial Intelligence and Physics\n(LEAP) (Award #2019625) and the Department of Energy\n(DOE) Advanced Scientific Computing Research (ASCR)\nprogram (DE-SC0022255). AG would like to acknowledge\nsupport from Google and Schmidt Sciences. Last but\ndefinitely not least, we acknowledge the\ncomprehensive S2S database emerging from the joint\ninitiative of the World Weather Research Programme\n(WWRP) and the World Climate Research Programme\n(WCRP). The original S2S database is hosted at ECMWF\nas an extension of the TIGGE database."
+    },
+    {
+      "bid": "b1101",
+      "page": 11,
+      "kind": "heading",
+      "section": "References",
+      "text": "References"
+    },
+    {
+      "bid": "b1102",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[1] Angeline G Pendergrass, Gerald A Meehl, Roger\nPulwarty, Mike Hobbins, Andrew Hoell, Amir\nAghaKouchak, Céline JW Bonfils, Ailie JE Gallant,\nMartin Hoerling, David Hoffmann, et al. Flash\ndroughts present a new challenge for\nsubseasonal-to-seasonal prediction. Nature Climate\nChange, 10(3):191–199, 2020."
+    },
+    {
+      "bid": "b1103",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[2] Jatan Buch, A Park Williams, Caroline S Juang,\nWinslow D Hansen, and Pierre Gentine. Smlfire1. 0: a\nstochastic machine learning (sml) model for wildfire\nactivity in the western united states. Geoscientific\nModel Development, 16(12):3407–3433, 2023."
+    },
+    {
+      "bid": "b1104",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[3] Sara Shamekh, Kara D Lamb, Yu Huang, and Pierre\nGentine. Implicit learning of convective\norganization explains precipitation stochasticity.\nProceedings of the National Academy of Sciences,\n120(20):e2216158120, 2023."
+    },
+    {
+      "bid": "b1105",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[4] Lucas R Vargas Zeppetello, David S Battisti, and\nMarcia B Baker. The physics of heat waves: What\ncauses extremely high summertime temperatures?\nJournal of Climate, 35(7):2231–2251, 2022."
+    },
+    {
+      "bid": "b1106",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[5] Tapio Schneider, Swadhin Behera, Giulio\nBoccaletti, Clara Deser, Kerry Emanuel, Raffaele\nFerrari, L Ruby Leung, Ning Lin, Thomas Müller,\nAntonio Navarra, et al. Harnessing ai and computing\nto advance climate modelling and prediction. Nature\nClimate Change, 13(9):887– 889, 2023."
+    },
+    {
+      "bid": "b1107",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[6] Kaifeng Bi, Lingxi Xie, Hengheng Zhang, Xin\nChen, Xiaotao Gu, and Qi Tian. Accurate medium-range\nglobal weather forecasting with 3d neural networks.\nNature, 619(7970):533–538, 2023."
+    },
+    {
+      "bid": "b1108",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[7] Remi Lam, Alvaro Sanchez-Gonzalez, Matthew\nWillson, Peter Wirnsberger, Meire Fortunato,\nAlexander Pritzel, Suman Ravuri, Timo Ewalds, Ferran\nAlet, Zach Eaton-Rosen, et al. Graphcast: Learning\nskillful medium-range global weather forecasting.\narXiv preprint arXiv:2212.12794, 2022."
+    },
+    {
+      "bid": "b1109",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[8] S Karthik Mukkavilli, Daniel Salles Civitarese,\nJohannes Schmude, Johannes Jakubik, Anne Jones, Nam\nNguyen, Christopher Phillips, Sujit Roy, Shraddha\nSingh, Campbell Watson, et al. Ai foundation models\nfor weather and climate: Applications, design, and\nimplementation. arXiv preprint arXiv:2309.10808,\n2023."
+    },
+    {
+      "bid": "b1110",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[9] Jaideep Pathak, Shashank Subramanian, Peter\nHarrington, Sanjeev Raja, Ashesh Chattopadhyay,\nMorteza Mardani, Thorsten Kurth, David Hall, Zongyi\nLi, Kamyar Azizzadenesheli, et al. Fourcastnet: A\nglobal data-driven high-resolution weather model\nusing adaptive fourier neural operators. arXiv\npreprint arXiv:2202.11214, 2022."
+    },
+    {
+      "bid": "b1111",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[10] Yongquan Qu and Xiaoming Shi. Can a machine\nlearning–enabled numerical model help extend\neffective forecast range through consistently\ntrained subgrid-scale models? Artificial\nIntelligence for the Earth Systems, 2(1):e220050,\n2023."
+    },
+    {
+      "bid": "b1112",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[11] Yongquan Qu, Mohamed Aziz Bhouri, and Pierre\nGentine. Joint parameter and parameterization\ninference with uncertainty quantification through\ndifferentiable programming. In ICLR 2024 Workshop on\nAI4DifferentialEquations In Science."
+    },
+    {
+      "bid": "b1113",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[12] Sungduk Yu, Walter M Hannah, Liran Peng,\nMohamed Aziz Bhouri, Ritwik Gupta, Jerry Lin, Björn\nLütjens, Justus C Will, Tom Beucler, Bryce E Harrop,\net al. Climsim: An open large-scale dataset for\ntraining high-resolution physics emulators in hybrid\nmulti-scale climate simulators. arXiv preprint\narXiv:2306.08754, 2023."
+    },
+    {
+      "bid": "b1114",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[13] Nikki C Privé and Ronald M Errico. The role of\nmodel and initial condition error in numerical\nweather forecasting investigated with an observing\nsystem simulation experiment. Tellus A: Dynamic\nMeteorology and Oceanography, 65(1):21740, 2013."
+    },
+    {
+      "bid": "b1115",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[14] Wanli Wu, Amanda H Lynch, and Aaron Rivers.\nEstimating the uncertainty in a regional climate\nmodel related to initial and lateral boundary\nconditions. Journal of climate, 18(7):917–933, 2005."
+    },
+    {
+      "bid": "b1116",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[15] Edward N Lorenz. Deterministic nonperiodic\nflow. Journal of atmospheric sciences, 20(2):130–\n141, 1963."
+    },
+    {
+      "bid": "b1117",
+      "page": 11,
+      "kind": "text",
+      "section": "References",
+      "text": "[16] Nathaniel Cresswell-Clay, Bowen Liu, Dale\nDurran, Andy Liu, Zachary I Espinosa, Raul Moreno,\nand Matthias Karlbauer. A deep learning earth system\nmodel for stable and efficient simulation of the\ncurrent climate. arXiv preprint arXiv:2409.16247,\n2024."
+    },
+    {
+      "bid": "b1201",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[17] Tung Nguyen, Johannes Brandstetter, Ashish\nKapoor, Jayesh K Gupta, and Aditya Grover. Climax: A\nfoundation model for weather and climate. arXiv\npreprint arXiv:2301.10343, 2023."
+    },
+    {
+      "bid": "b1202",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[18] Kaifeng Bi, Lingxi Xie, Hengheng Zhang, Xin\nChen, Xiaotao Gu, and Qi Tian. Pangu-weather: A 3d\nhigh-resolution model for fast and accurate global\nweather forecast. arXiv preprint arXiv:2211.02556,\n2022."
+    },
+    {
+      "bid": "b1203",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[19] Karthik Kashinath, Mayur Mudigonda, Sol Kim,\nLukas Kapp-Schwoerer, Andre Graubner, Ege\nKaraismailoglu, Leo Von Kleist, Thorsten Kurth,\nAnnette Greiner, Ankur Mahesh, et al. Climatenet: An\nexpert-labeled open dataset and deep learning\narchitecture for enabling high-precision analyses of\nextreme weather. Geoscientific Model Development,\n14(1):107–124, 2021."
+    },
+    {
+      "bid": "b1204",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[20] Evan Racah, Christopher Beckham, Tegan Maharaj,\nSamira Ebrahimi Kahou, Mr Prabhat, and Chris Pal.\nExtremeweather: A large-scale climate dataset for\nsemi-supervised detection, localization, and\nunderstanding of extreme weather events. Advances in\nneural information processing systems, 30, 2017."
+    },
+    {
+      "bid": "b1205",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[21] Juan Nathaniel, Jiangong Liu, and Pierre\nGentine. Metaflux: Meta-learning global carbon\nfluxes from sparse spatiotemporal observations.\nScientific Data, 10(1):440, 2023."
+    },
+    {
+      "bid": "b1206",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[22] Stephan Rasp, Peter D Dueben, Sebastian Scher,\nJonathan A Weyn, Soukayna Mouatadid, and Nils\nThuerey. Weatherbench: a benchmark data set for\ndata-driven weather forecasting. Journal of Advances\nin Modeling Earth Systems, 12(11):e2020MS002203,\n2020."
+    },
+    {
+      "bid": "b1207",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[23] Jessica Hwang, Paulo Orenstein, Judah Cohen,\nKarl Pfeiffer, and Lester Mackey. Improving\nsubseasonal forecasting in the western us with\nmachine learning. In Proceedings of the 25th ACM\nSIGKDD International Conference on Knowledge\nDiscovery & Data Mining, pages 2325–2335, 2019."
+    },
+    {
+      "bid": "b1208",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[24] Soukayna Mouatadid, Paulo Orenstein, Genevieve\nElaine Flaspohler, Miruna Oprescu, Judah Cohen,\nFranklyn Wang, Sean Edward Knight, Maria\nGeogdzhayeva, Samuel James Levang, Ernest Fraenkel,\net al. Subseasonalclimateusa: A dataset for\nsubseasonal forecasting and bench-marking. In\nThirty-seventh Conference on Neural Information\nProcessing Systems Datasets and Benchmarks Track,\n2023."
+    },
+    {
+      "bid": "b1209",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[25] Frederic Vitart, Andrew W Robertson, Aaron\nSpring, Florian Pinault, Rok Roškar, W Cao, S Bech,\nA Bienkowski, N Caltabiano, E De Coning, et al.\nOutcomes of the wmo prize challenge to improve\nsubseasonal to seasonal predictions using artificial\nintelligence. Bulletin of the American\nMeteorological Society, 103(12):E2878–E2886, 2022."
+    },
+    {
+      "bid": "b1210",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[26] Duncan Watson-Parris, Yuhan Rao, Dirk Olivié,\nØyvind Seland, Peer Nowack, Gustau Camps-Valls,\nPhilip Stier, Shahine Bouabid, Maura Dewey, Emilie\nFons, et al. Climatebench v1. 0: A benchmark for\ndata-driven climate projections. Journal of Advances\nin Modeling Earth Systems, 14(10):e2021MS002954,\n2022."
+    },
+    {
+      "bid": "b1211",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[27] Julia Kaltenborn, Charlotte Lange, Venkatesh\nRamesh, Philippe Brouillard, Yaniv Gurwicz, Chandni\nNagda, Jakob Runge, Peer Nowack, and David Rolnick.\nClimateset: A large-scale climate model dataset for\nmachine learning. Advances in Neural Information\nProcessing Systems, 36:21757–21792, 2023."
+    },
+    {
+      "bid": "b1212",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[28] Hans Hersbach, Bill Bell, Paul Berrisford,\nShoji Hirahara, András Horányi, Joaquín\nMuñoz-Sabater, Julien Nicolas, Carole Peubey, Raluca\nRadu, Dinand Schepers, et al. The era5 global\nreanalysis. Quarterly Journal of the Royal\nMeteorological Society, 146(730):1999–2049, 2020."
+    },
+    {
+      "bid": "b1213",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[29] Hao Zuo, Magdalena Alonso Balmaseda, Steffen\nTietsche, Kristian Mogensen, and Michael Mayer. The\necmwf operational ensemble reanalysis–analysis\nsystem for ocean and sea ice: a description of the\nsystem and assessment. Ocean science, 15(3):779–808,\n2019."
+    },
+    {
+      "bid": "b1214",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[30] Joaquín Muñoz-Sabater, Emanuel Dutra, Anna\nAgustí-Panareda, Clément Albergel, Gabriele Arduini,\nGianpaolo Balsamo, Souhail Boussetta, Margarita\nChoulga, Shaun Harrigan, Hans Hersbach, et al.\nEra5-land: A state-of-the-art global reanalysis\ndataset for land applications. Earth system science\ndata, 13(9):4349–4383, 2021."
+    },
+    {
+      "bid": "b1215",
+      "page": 12,
+      "kind": "text",
+      "section": "References",
+      "text": "[31] Juan Nathaniel, Gabrielle Nyirjesy, Campbell D\nWatson, Conrad M Albrecht, and Levente J Klein.\nAbove ground carbon biomass estimate with\nphysics-informed deep network. In IGARSS 2023-2023\nIEEE International Geoscience and Remote Sensing\nSymposium, pages 1297–1300. IEEE, 2023."
+    },
+    {
+      "bid": "b1301",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[32] Frederic Vitart, Constantin Ardilouze, Axel\nBonet, Anca Brookshaw, M Chen, C Codorean, M Déqué,\nL Ferranti, E Fucile, M Fuentes, et al. The\nsubseasonal to seasonal (s2s) prediction project\ndatabase. Bulletin of the American Meteorological\nSociety, 98(1):163–173, 2017."
+    },
+    {
+      "bid": "b1302",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[33] KD Williams, CM Harris, A Bodas-Salcedo, J\nCamp, RE Comer, D Copsey, D Fereday, T Graham, R\nHill, T Hinton, et al. The met office global coupled\nmodel 2.0 (gc2) configuration. Geoscientific Model\nDevelopment, 88(55):1509–1524, 2015."
+    },
+    {
+      "bid": "b1303",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[34] Suranjana Saha, Shrinivas Moorthi, Xingren Wu,\nJiande Wang, Sudhir Nadiga, Patrick Tripp, David\nBehringer, Yu-Tai Hou, Hui-ya Chuang, Mark Iredell,\net al. The ncep climate forecast system version 2.\nJournal of climate, 27(6):2185–2208, 2014."
+    },
+    {
+      "bid": "b1304",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[35] Tongwen Wu, Yixiong Lu, Yongjie Fang, Xiaoge\nXin, Laurent Li, Weiping Li, Weihua Jie, Jie Zhang,\nYiming Liu, Li Zhang, et al. The beijing climate\ncenter climate system model (bcc-csm): The main\nprogress from cmip5 to cmip6. Geoscientific Model\nDevelopment, 12(4):1573–1600, 2019."
+    },
+    {
+      "bid": "b1305",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[36] IFS DOCUMENTATION. Part v: The ensemble\nprediction."
+    },
+    {
+      "bid": "b1306",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[37] Zhou Wang, Eero P Simoncelli, and Alan C Bovik.\nMultiscale structural similarity for im-age quality\nassessment. In The Thrity-Seventh Asilomar\nConference on Signals, Systems & Computers, 2003,\nvolume 2, pages 1398–1402. Ieee, 2003."
+    },
+    {
+      "bid": "b1307",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[38] Solomon Kullback and Richard A Leibler. On\ninformation and sufficiency. The annals of\nmathematical statistics, 22(1):79–86, 1951."
+    },
+    {
+      "bid": "b1308",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[39] Makoto Takamoto, Timothy Praditia, Raphael\nLeiteritz, Daniel MacKinlay, Francesco Alesiani,\nDirk Pflüger, and Mathias Niepert. Pdebench: An\nextensive benchmark for scientific machine learning.\nAdvances in Neural Information Processing Systems,\n35:1596–1611, 2022."
+    },
+    {
+      "bid": "b1309",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[40] Stephan Rasp, Stephan Hoyer, Alexander Merose,\nIan Langmore, Peter Battaglia, Tyler Russel, Alvaro\nSanchez-Gonzalez, Vivian Yang, Rob Carver, Shreya\nAgrawal, et al. Weatherbench 2: A benchmark for the\nnext generation of data-driven global weather\nmodels. arXiv preprint arXiv:2308.15560, 2023."
+    },
+    {
+      "bid": "b1310",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[41] Bethany Lusch, J Nathan Kutz, and Steven L\nBrunton. Deep learning for universal linear\nembeddings of nonlinear dynamics. Nature\ncommunications, 9(1):4950, 2018."
+    },
+    {
+      "bid": "b1311",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[42] Stephan Rasp and Nils Thuerey. Data-driven\nmedium-range weather prediction with a resnet\npretrained on climate simulations: A new model for\nweatherbench. Journal of Advances in Modeling Earth\nSystems, 13(2):e2020MS002405, 2021."
+    },
+    {
+      "bid": "b1312",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[43] Zongyi Li, Nikola Kovachki, Kamyar\nAzizzadenesheli, Burigede Liu, Kaushik Bhattacharya,\nAndrew Stuart, and Anima Anandkumar. Fourier neural\noperator for parametric partial differen-tial\nequations. arXiv preprint arXiv:2010.08895, 2020."
+    },
+    {
+      "bid": "b1313",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[44] Cecil E Leith. Theoretical skill of monte carlo\nforecasts. Monthly weather review, 102(6):409– 418,\n1974."
+    },
+    {
+      "bid": "b1314",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[45] Jonathan A Weyn, Dale R Durran, Rich Caruana,\nand Nathaniel Cresswell-Clay. Sub-seasonal\nforecasting with a large ensemble of deep-learning\nweather prediction models. Journal of Advances in\nModeling Earth Systems, 13(7):e2021MS002502, 2021."
+    },
+    {
+      "bid": "b1315",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[46] Lei Chen, Xiaohui Zhong, Hao Li, Jie Wu, Bo Lu,\nDeliang Chen, Shang-Ping Xie, Libo Wu, Qingchen\nChao, Chensen Lin, et al. A machine learning model\nthat outperforms conventional global subseasonal\nforecast models. Nature Communications, 15(1):6425,\n2024."
+    },
+    {
+      "bid": "b1316",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[47] Tung Nguyen, Rohan Shah, Hritik Bansal, Troy\nArcomano, Sandeep Madireddy, Romit Maulik,\nVeerabhadra Kotamarthi, Ian Foster, and Aditya\nGrover. Scaling transformer neural networks for\nskillful and reliable medium-range weather\nforecasting. arXiv preprint arXiv:2312.03876, 2023."
+    },
+    {
+      "bid": "b1317",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[48] Yongquan Qu, Juan Nathaniel, Shuolin Li, and\nPierre Gentine. Deep generative data assimilation in\nmultimodal setting. arXiv preprint arXiv:2404.06665,\n2024."
+    },
+    {
+      "bid": "b1318",
+      "page": 13,
+      "kind": "text",
+      "section": "References",
+      "text": "[49] Ronald Gelaro, Will McCarty, Max J Suárez,\nRicardo Todling, Andrea Molod, Lawrence Takacs,\nCynthia A Randles, Anton Darmenov, Michael G\nBosilovich, Rolf Reichle, et al. The modern-era\nretrospective analysis for research and\napplications, version 2 (merra-2). Journal of\nclimate, 30(14):5419–5454, 2017."
+    },
+    {
+      "bid": "b1401",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[50] Soukayna Mouatadid, Paulo Orenstein, Genevieve\nFlaspohler, Judah Cohen, Miruna Oprescu, Ernest\nFraenkel, and Lester Mackey. Adaptive bias\ncorrection for improved subseasonal forecasting.\nNature Communications, 14(1):3482, 2023."
+    },
+    {
+      "bid": "b1402",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[51] David Storkey, Adam T Blaker, Pierre Mathiot,\nAlex Megann, Yevgeny Aksenov, Edward W Blockley,\nDaley Calvert, Tim Graham, Helene T Hewitt, Patrick\nHyder, et al. Uk global ocean go6 and go7: A\ntraceable hierarchy of model resolutions.\nGeoscientific Model Development, 11(8):3187–3213,\n2018."
+    },
+    {
+      "bid": "b1403",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[52] Pierre Mathiot, Adrian Jenkins, Christopher\nHarris, and Gurvan Madec. Explicit representation\nand parametrised impacts of under ice shelf seas in\nthe z coordinate ocean model nemo 3.6. Geoscientific\nModel Development, 10(7):2849–2874, 2017."
+    },
+    {
+      "bid": "b1404",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[53] Kristian Mogensen, Magdalena Alonso Balmaseda,\nAnthony Weaver, et al. The nemovar ocean data\nassimilation system as implemented in the ecmwf\nocean analysis for system 4. 2012."
+    },
+    {
+      "bid": "b1405",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[54] Hiroyuki Tsujino, L Shogo Urakawa, Stephen M\nGriffies, Gokhan Danabasoglu, Alistair J Adcroft,\nArthur E Amaral, Thomas Arsouze, Mats Bentsen,\nRaffaele Bernardello, Claus W Böning, et al.\nEvaluation of global ocean–sea-ice model simulations\nbased on the experimental protocols of the ocean\nmodel intercomparison project phase 2 (omip-2).\nGeoscientific Model Development, 13(8):3643–3708,\n2020."
+    },
+    {
+      "bid": "b1406",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[55] Martin J Best, M Pryor, DB Clark, Gabriel G\nRooney, R Essery, CB Ménard, JM Edwards, MA Hendry,\nA Porson, N Gedney, et al. The joint uk land\nenvironment simulator (jules), model\ndescription–part 1: energy and water fluxes.\nGeoscientific Model Development, 4(3):677–699, 2011."
+    },
+    {
+      "bid": "b1407",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[56] Shinya Kobayashi, Yukinari Ota, Yayoi Harada,\nAyataka Ebita, Masami Moriya, Hirokatsu Onoda,\nKazutoshi Onogi, Hirotaka Kamahori, Chiaki\nKobayashi, Hirokazu Endo, et al. The jra-55\nreanalysis: General specifications and basic\ncharacteristics. Journal of the Meteorological\nSociety of Japan. Ser. II, 93(1):5–48, 2015."
+    },
+    {
+      "bid": "b1408",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[57] Yuhong Tian, Curtis E Woodcock, Yujie Wang,\nJeff L Privette, Nikolay V Shabanov, Liming Zhou, Yu\nZhang, Wolfgang Buermann, Jiarui Dong, Brita\nVeikkanen, et al. Multiscale anal-ysis and\nvalidation of the modis lai product: I. uncertainty\nassessment. Remote Sensing of Environment,\n83(3):414–430, 2002."
+    },
+    {
+      "bid": "b1409",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[58] Thomas R Loveland, Bradley C Reed, Jesslyn F\nBrown, Donald O Ohlen, Zhiliang Zhu, LWMJ Yang, and\nJames W Merchant. Development of a global land cover\ncharacteristics database and igbp discover from 1 km\navhrr data. International journal of remote sensing,\n21(6-7):1303–1330, 2000."
+    },
+    {
+      "bid": "b1410",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[59] WR Wieder, J Boehnert, GB Bonan, and M\nLangseth. Regridded harmonized world soil database\nv1. 2. ORNL DAAC, 2014."
+    },
+    {
+      "bid": "b1411",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[60] Akio Arakawa. Computational design for\nlong-term numerical integration of the equations of\nfluid motion: Two-dimensional incompressible flow.\npart i. Journal of computational physics,\n135(2):103–114, 1997."
+    },
+    {
+      "bid": "b1412",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[61] Suranjana Saha, Shrinivas Moorthi, Hua-Lu Pan,\nXingren Wu, Jie Wang, Sudhir Nadiga, Patrick Tripp,\nRobert Kistler, John Woollen, David Behringer, et\nal. Ncep climate forecast system reanalysis (cfsr)\nmonthly products, january 1979 to december 2010.\n2010."
+    },
+    {
+      "bid": "b1413",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[62] Stephen M Griffies, Matthew J Harrison, Ronald\nC Pacanowski, Anthony Rosati, et al. A technical\nguide to mom4. GFDL Ocean Group Tech. Rep, 5(5):371,\n2004."
+    },
+    {
+      "bid": "b1414",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[63] MB Ek, KE Mitchell, Ying Lin, Eric Rogers,\nPablo Grunmann, Victor Koren, George Gayno, and JD\nTarpley. Implementation of noah land surface model\nadvances in the national centers for environmental\nprediction operational mesoscale eta model. Journal\nof Geophysical Research: Atmospheres, 108(D22),\n2003."
+    },
+    {
+      "bid": "b1415",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[64] Jesse Meng, Rongqian Yang, Helin Wei, Michael\nEk, George Gayno, Pingping Xie, and Kenneth\nMitchell. The land surface analysis in the ncep\nclimate forecast system reanalysis. Journal of\nHydrometeorology, 13(5):1621–1630, 2012."
+    },
+    {
+      "bid": "b1416",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[65] Leonard Zobler. A world soil file grobal\nclimate modeling. NASA Tech. memo, 32, 1986."
+    },
+    {
+      "bid": "b1417",
+      "page": 14,
+      "kind": "text",
+      "section": "References",
+      "text": "[66] Mariano Hortal and AJ Simmons. Use of reduced\ngaussian grids in spectral models. Monthly Weather\nReview, 119(4):1057–1074, 1991."
+    },
+    {
+      "bid": "b1501",
+      "page": 15,
+      "kind": "text",
+      "section": "References",
+      "text": "[67] Tongwen Wu, Lianchun Song, Weiping Li, Zaizhi\nWang, Hua Zhang, Xiaoge Xin, Yanwu Zhang, Li Zhang,\nJianglong Li, Fanghua Wu, et al. An overview of bcc\nclimate system model development and application for\nclimate change studies. Journal of Meteorological\nResearch, 28:34–56, 2014."
+    },
+    {
+      "bid": "b1502",
+      "page": 15,
+      "kind": "text",
+      "section": "References",
+      "text": "[68] Peter J Lawrence and Thomas N Chase.\nRepresenting a new modis consistent land surface in\nthe community land model (clm 3.0). Journal of\nGeophysical Research: Biogeosciences, 112(G1), 2007."
+    },
+    {
+      "bid": "b1503",
+      "page": 15,
+      "kind": "text",
+      "section": "References",
+      "text": "[69] Peter Janssen, Jean-Raymond Bidlot, Saleh\nAbdalla, and Hans Hersbach. Progress in ocean wave\nforecasting at ECMWF. ECMWF Reading, UK, 2005."
+    },
+    {
+      "bid": "b1504",
+      "page": 15,
+      "kind": "text",
+      "section": "References",
+      "text": "[70] M Th Van Genuchten. A closed-form equation for\npredicting the hydraulic conductivity of unsaturated\nsoils. Soil science society of America journal,\n44(5):892–898, 1980."
+    },
+    {
+      "bid": "b1505",
+      "page": 15,
+      "kind": "text",
+      "section": "References",
+      "text": "[71] Sylvie Malardel, Nils Wedi, Willem Deconinck,\nMichail Diamantakis, Christian Kühnlein, George\nMozdzynski, Mats Hamrud, and Piotr Smolarkiewicz. A\nnew grid for the ifs. ECMWF newsletter,\n146(23-28):321, 2016."
+    },
+    {
+      "bid": "b1506",
+      "page": 15,
+      "kind": "text",
+      "section": "References",
+      "text": "[72] Boyuan Chen, Kuang Huang, Sunand Raghupathi,\nIshaan Chandratreya, Qiang Du, and Hod Lipson.\nAutomated discovery of fundamental variables hidden\nin experimental data. Nature Computational Science,\n2(7):433–442, 2022."
+    },
+    {
+      "bid": "b1507",
+      "page": 15,
+      "kind": "text",
+      "section": "References",
+      "text": "[73] Ilya Loshchilov and Frank Hutter. Decoupled\nweight decay regularization. arXiv preprint\narXiv:1711.05101, 2017."
+    },
+    {
+      "bid": "b1508",
+      "page": 15,
+      "kind": "text",
+      "section": "References",
+      "text": "[74] Dan Hendrycks and Kevin Gimpel. Gaussian error\nlinear units (gelus). arXiv preprint\narXiv:1606.08415, 2016."
+    },
+    {
+      "bid": "b1509",
+      "page": 15,
+      "kind": "text",
+      "section": "References",
+      "text": "[75] Alexey Dosovitskiy, Lucas Beyer, Alexander\nKolesnikov, Dirk Weissenborn, Xiaohua Zhai, Thomas\nUnterthiner, Mostafa Dehghani, Matthias Minderer,\nGeorg Heigold, Sylvain Gelly, et al. An image is\nworth 16x16 words: Transformers for image\nrecognition at scale. arXiv preprint\narXiv:2010.11929, 2020."
+    }
+  ]
+}
