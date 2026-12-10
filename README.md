@@ -37,23 +37,30 @@ Baseline отправляет весь текст, если он помещае�
 
 Для воспроизведения абляции на тех же входах запустите агент с `--no-self-check` и сохраните ответы в отдельный файл в `outputs/`.
 
-### Повторный запуск в этой локальной копии
+### Локальный запуск из чистой копии
 
-Ollama, веса и Python-зависимости уже загружены в соседнюю рабочую папку. Из корня этой копии запустите сервер в отдельном терминале PowerShell:
+Скрипты работают из любой папки после клонирования: нужен Python 3.10+ и Ollama, установленная штатно. Из корня репозитория:
 
 ```powershell
-$localRuntime = (Resolve-Path ../../work).Path
-$env:OLLAMA_MODELS = Join-Path $localRuntime 'ollama-models'
-$env:OLLAMA_NO_CLOUD = '1'
-& (Join-Path $localRuntime 'ollama/ollama.exe') serve
+python -m pip install -r requirements.txt
+ollama pull stablelm-zephyr:3b
+ollama serve        # отдельный терминал, если служба не запущена
 ```
 
-Во втором терминале из того же каталога:
+Затем в соседнем терминале:
 
 ```powershell
-$env:PYTHONPATH = (Resolve-Path ../../work/python-deps).Path
-$projectPython = Join-Path $env:LOCALAPPDATA 'Programs/Python/Python314/python.exe'
-& $projectPython run.py --method agent --input data/submission/inputs.jsonl --output outputs/agent_raw.jsonl
+python run.py --method baseline --input data/submission/inputs.jsonl --output outputs/llm_raw.jsonl
+python run.py --method agent    --input data/submission/inputs.jsonl --output outputs/agent_raw.jsonl
+```
+
+`OLLAMA_MODEL`, `OLLAMA_HOST`, `OLLAMA_CONTEXT`, `OLLAMA_SEED` и `OLLAMA_TIMEOUT` читаются из переменных окружения; по умолчанию используются `stablelm-zephyr:3b`, `http://127.0.0.1:11434`, контекст 4096, seed 42 и таймаут 300 секунд. Корпуса статей восстанавливаются командами `python scripts/prepare_chaosbench.py` и `python scripts/prepare_syntsbench.py` (PDF не хранятся в репозитории, каждая команда проверяет SHA‑256).
+
+Если на машине с видеокартой NVIDIA загрузка модели падает с `llama runner process has terminated: exit status 2`, запустите сервер с принудительным CPU:
+
+```powershell
+$env:CUDA_VISIBLE_DEVICES = '-1'
+ollama serve
 ```
 
 ## Человеческая проверка

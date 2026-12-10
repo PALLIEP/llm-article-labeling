@@ -1,4 +1,4 @@
-﻿"""Build a machine-readable corpus for SynTSBench (NeurIPS 2025 D&B) from the PDF.
+"""Build a machine-readable corpus for SynTSBench (NeurIPS 2025 D&B) from the PDF.
 
 Usage (from the repository root):
     python scripts/prepare_syntsbench.py --debug      # print every table reconstruction
@@ -50,7 +50,8 @@ SKIP_PAGES = set(range(14, 21))
 CAPTION = re.compile(r"^(Table|Figure)\s*(\d+)\s*[:.]")
 CID = re.compile(r"\(cid:\d+\)")
 PAGE_NUMBER = re.compile(r"^\d{1,3}$")
-METRICS = {"MSE", "MAE", "MSE Obs", "MSE True", "MS-SSIM", "RMSE", "SpecDiv", "CRPSS"}
+METRICS = {"MSE", "MAE", "MSE_Obs", "MSE_True", "MS-SSIM", "RMSE", "SpecDiv", "CRPSS"}
+SUBSCRIPTS = {"Obs", "True", "anomaly", "noise", "clean", "shift"}
 BODY_SIZE = 9.5
 HEADING_SIZE = 11.5
 
@@ -245,7 +246,32 @@ def table_grid(words):
 
     body = lines[header_end + 1:]
     parsed = [(line["top"], cells(line)) for line in body]
-    labels = [(top, row[0]) for top, row in parsed if row[0] and not any(row[1:])]
+
+    def numeric(cell):
+        return bool(re.fullmatch(r"[-−]?\d[\d.,eE+\-]*", cell))
+
+    numeric_rows = [(top, row) for top, row in parsed if any(numeric(c) for c in row)]
+    # Labels set as a subscript ("MSE_Obs") land one line below the row they belong to,
+    # and group labels ("-10dB", "point-anomaly-1pct") are centred between two rows.
+    labels = []
+    for top, row in parsed:
+        if any(numeric(c) for c in row):
+            continue
+        filled = [c for c in row if c]
+        if not filled:
+            continue
+        group = next((c for c in filled if c not in SUBSCRIPTS), None)
+        token = next((c for c in filled if c in SUBSCRIPTS), None)
+        if token:
+            above = [(row_top, cells_) for row_top, cells_ in numeric_rows
+                     if 0 < top - row_top <= 4.5]
+            if above:
+                row_top, cells_ = min(above, key=lambda item: top - item[0])
+                index = next((i for i, c in enumerate(cells_) if c), None)
+                if index is not None:
+                    cells_[index] = f"{cells_[index]}_{token}"
+        if group:
+            labels.append((top, group))
 
     def nearest_label(top):
         """A vertically centred row label sits between the metric rows it covers."""
@@ -257,9 +283,7 @@ def table_grid(words):
         return best
 
     rows = []
-    for top, row in parsed:
-        if not any(row):
-            continue
+    for top, row in numeric_rows:
         if row[0] and any(row[1:]):
             if row[0] in METRICS:
                 rows.append({"label": nearest_label(top), "cells": row})
