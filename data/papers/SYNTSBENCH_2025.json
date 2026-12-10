@@ -2,7 +2,8 @@
  "paper_id": "SYNTSBENCH_2025",
  "title": "SynTSBench: Rethinking Temporal Pattern Learning in Deep Learning Models for Time Series",
  "source": {
-  "url": "https://github.com/TanQitai/SynTSBench",
+  "url": "https://dl.acm.org/doi/10.52202/085713-4860",
+  "doi": "10.52202/085713-4860",
   "authors": [
    "Qitai Tan",
    "Yiyun Chen",

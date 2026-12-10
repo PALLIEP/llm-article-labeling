@@ -1,4 +1,4 @@
-"""Build a machine-readable corpus for SynTSBench (NeurIPS 2025 D&B) from the PDF.
+﻿"""Build a machine-readable corpus for SynTSBench (NeurIPS 2025 D&B) from the PDF.
 
 Usage (from the repository root):
     python scripts/prepare_syntsbench.py --debug      # print every table reconstruction
@@ -38,8 +38,9 @@ TITLE = ("SynTSBench: Rethinking Temporal Pattern Learning in Deep Learning "
          "Models for Time Series")
 AUTHORS = ["Qitai Tan", "Yiyun Chen", "Mo Li", "Ruiwen Gu", "Yilin Su", "Xiao-Ping Zhang"]
 YEAR = 2025
-SOURCE = ("https://github.com/TanQitai/SynTSBench")
+SOURCE = ("https://dl.acm.org/doi/10.52202/085713-4860")
 PDF_SHA256 = "91dd546fec48f0d82f510d243d3f611fbf0410aedbdf07d702e6f45eb750f9b0"
+DOC_DOI = "10.52202/085713-4860"
 PDF_NAME = f"{PAPER_ID}.pdf"
 OUT_NAME = f"{PAPER_ID}.json"
 
@@ -468,7 +469,7 @@ def main():
     paper = {
         "paper_id": PAPER_ID,
         "title": TITLE,
-        "source": {"url": SOURCE, "authors": AUTHORS, "year": YEAR},
+        "source": {"url": SOURCE, "doi": DOC_DOI, "authors": AUTHORS, "year": YEAR},
         "blocks": blocks,
     }
     validate_record("paper", paper)
@@ -482,4 +483,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
